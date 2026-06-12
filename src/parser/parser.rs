@@ -278,9 +278,9 @@ impl TokenType {
         match self {
             TokenType::Open | TokenType::OpenCT => Some(atom!("(")),
             TokenType::Close => Some(atom!(")")),
-            TokenType::OpenList => Some(atom!("[")),
+            TokenType::OpenList => None,
             TokenType::CloseList => Some(atom!("]")),
-            TokenType::OpenCurly => Some(atom!("{")),
+            TokenType::OpenCurly => None,
             TokenType::CloseCurly => Some(atom!("}")),
             TokenType::HeadTailSeparator => Some(atom!("|")),
             TokenType::Comma => Some(atom!(",")),
@@ -817,7 +817,11 @@ impl<'a, R: CharRead> Parser<'a, R> {
                     return false;
                 }
 
-                if let Some(atom) = self.stack[idx].tt.sep_to_atom() {
+                if self.stack[idx].tt != TokenType::Term {
+                    let Some(atom) = self.stack[idx].tt.sep_to_atom() else {
+                        return false;
+                    };
+
                     self.terms
                         .push(Term::Literal(Cell::default(), Literal::Atom(atom)));
                 }
