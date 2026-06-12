@@ -6704,6 +6704,13 @@ serialize_upper_bound(I, D_I, J, D_J, MState) -->
 %
 %  The N-th element of the list of finite domain variables Vs is V.
 %  Analogous to nth1/3.
+%
+% ```
+% ?- element(2, [10,20,30], V).
+%    V = 20.
+% ?- element(N, [10,20,30], 20).
+%    N = 2.
+% ```
 
 element(N, Is, V) :-
         must_be(list, Is),
