@@ -22,6 +22,11 @@ use std::fmt;
 use std::ops::{Deref, DerefMut};
 use std::rc::Rc;
 
+enum ModuleImportSelection {
+    All,
+    Selected(IndexSet<ModuleExport>),
+}
+
 /*
  * The loader compiles Prolog terms read from a TermStream instance,
  * which may be incremental or monolithic. The monolithic term stream
@@ -1055,6 +1060,29 @@ impl<'a, LS: LoadState<'a>> Loader<'a, LS> {
         Ok(export_list.into_iter().collect())
     }
 
+    fn extract_module_import_selection_from_heap(
+        &mut self,
+        r: RegType,
+    ) -> Result<ModuleImportSelection, SessionError> {
+        let machine_st = LS::machine_st(&mut self.payload);
+        let cell = machine_st[r];
+
+        let export_list = machine_st.read_term_from_heap(cell);
+
+        if matches!(
+            export_list,
+            Term::Literal(_, Literal::Atom(atom!("$all_module_exports")))
+        ) {
+            return Ok(ModuleImportSelection::All);
+        }
+
+        let export_list = setup_module_export_list(export_list)?;
+
+        Ok(ModuleImportSelection::Selected(
+            export_list.into_iter().collect(),
+        ))
+    }
+
     fn add_clause_clause(&mut self, term: Term) -> Result<(), CompilationError> {
         match term {
             Term::Clause(_, atom!(":-"), mut terms) if terms.len() == 2 => {
@@ -1488,12 +1516,11 @@ impl Machine {
         let mut loader = self.loader_from_heap_evacuable(temp_v!(1));
 
         let use_module = || {
-            let export_list = loader.extract_module_export_list_from_heap(temp_v!(3))?;
-
-            if export_list.is_empty() {
-                loader.use_module(module_src)?;
-            } else {
-                loader.use_qualified_module(module_src, export_list)?;
+            match loader.extract_module_import_selection_from_heap(temp_v!(3))? {
+                ModuleImportSelection::All => loader.use_module(module_src)?,
+                ModuleImportSelection::Selected(export_list) => {
+                    loader.use_qualified_module(module_src, export_list)?
+                }
             }
 
             LiveLoadAndMachineState::evacuate(loader)
@@ -1517,12 +1544,11 @@ impl Machine {
             let mut loader = self.loader_from_heap_evacuable(temp_v!(3));
 
             let import_module = || {
-                let export_list = loader.extract_module_export_list_from_heap(temp_v!(2))?;
-
-                if export_list.is_empty() {
-                    loader.import_module(library)?;
-                } else {
-                    loader.import_qualified_module(library, export_list)?;
+                match loader.extract_module_import_selection_from_heap(temp_v!(2))? {
+                    ModuleImportSelection::All => loader.import_module(library)?,
+                    ModuleImportSelection::Selected(export_list) => {
+                        loader.import_qualified_module(library, export_list)?
+                    }
                 }
 
                 LiveLoadAndMachineState::evacuate(loader)

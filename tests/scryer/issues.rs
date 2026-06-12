@@ -67,6 +67,15 @@ fn issue2725_dcg_without_module() {
     load_module_test("tests-pl/issue2725.pl", "");
 }
 
+// issue #2627: use_module/2 with an empty import list should load
+// the module for qualified calls without importing any predicates.
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue2627_use_module_empty_import_list() {
+    load_module_test("tests-pl/issue2627.pl", "ok");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]

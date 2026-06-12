@@ -475,12 +475,9 @@ add_discontiguous_predicate(Evacuable, Module, Name, Arity) :-
     '$add_discontiguous_predicate'(Module, Name, Arity, Evacuable).
 
 compile_declaration(use_module(Module), Evacuable) :-
-    use_module(Module, [], Evacuable).
+    use_module(Module, '$all_module_exports', Evacuable).
 compile_declaration(use_module(Module, Exports), Evacuable) :-
-    (  Exports == [] ->
-       remove_module(Module, Evacuable)
-    ;  use_module(Module, Exports, Evacuable)
-    ).
+    use_module(Module, Exports, Evacuable).
 compile_declaration(module(Module, Exports), Evacuable) :-
     (  atom(Module) ->
        '$declare_module'(Module, Exports, Evacuable)
@@ -585,16 +582,13 @@ consult(Item) :-
 
 use_module(Module) :-
     '$push_load_state_payload'(Evacuable),
-    catch('$call'(loader:use_module(Module, [], Evacuable)),
+    catch('$call'(loader:use_module(Module, '$all_module_exports', Evacuable)),
           file_load_error,
           '$call'(builtins:false)).
 
 use_module(Module, Exports) :-
     '$push_load_state_payload'(Evacuable),
-    (  Exports == [] ->
-       remove_module(Module, Evacuable)
-    ;  use_module(Module, Exports, Evacuable)
-    ).
+    use_module(Module, Exports, Evacuable).
 
 current_module(Module) :-
     (  var(Module) ->
