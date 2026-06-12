@@ -249,7 +249,7 @@ write_term_to_chars(Term, Options, Chars) :-
        true
     ),
     term_variables(Term, Vars),
-    extend_var_list(Vars, VNNames, NewVarNames, numbervars),
+    extend_var_list(Vars, VNNames, NewVarNames, fabricated),
     '$write_term_to_chars'(Chars, Term, IgnoreOps, NumberVars, Quoted, NewVarNames, MaxDepth, DoubleQuotes).
 
 % Encodes Ch character to list of Bytes.
