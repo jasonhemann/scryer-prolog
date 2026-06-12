@@ -452,15 +452,18 @@ impl Iterator for QueryState<'_> {
                 .append(&machine.machine_st.ball.stub)
             {
                 let resource_error_offset = err.resource_error_offset(&mut machine.machine_st.heap);
-                return Some(Err(Term::from_heapcell(
+                let resource_error = Term::from_heapcell(
                     machine,
                     machine.machine_st.heap[resource_error_offset],
                     &mut IndexMap::new(),
-                )));
+                );
+                machine.machine_st.ball.reset();
+                return Some(Err(resource_error));
             }
 
             let exception_term =
                 Term::from_heapcell(machine, machine.machine_st.heap[h], &mut var_names.clone());
+            machine.machine_st.ball.reset();
 
             if let Term::Compound(functor, args) = &exception_term {
                 if functor == "error" && args.len() == 2 {

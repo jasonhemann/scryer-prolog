@@ -608,3 +608,27 @@ fn errors_and_exceptions() {
         [Ok(LeafAnswer::Exception(Term::atom("a")))]
     );
 }
+
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn exceptions_do_not_stick_between_queries() {
+    let mut machine = MachineBuilder::default().build();
+
+    let complete_answer: Vec<_> = machine.run_query("throw(1).").collect();
+    assert_eq!(
+        complete_answer,
+        [Ok(LeafAnswer::Exception(Term::integer(1)))]
+    );
+
+    let complete_answer: Vec<_> = machine.run_query("throw(2).").collect();
+    assert_eq!(
+        complete_answer,
+        [Ok(LeafAnswer::Exception(Term::integer(2)))]
+    );
+
+    let complete_answer: Vec<_> = machine.run_query("X = ok.").collect();
+    assert_eq!(
+        complete_answer,
+        [Ok(LeafAnswer::from_bindings([("X", Term::atom("ok"))]))]
+    );
+}
