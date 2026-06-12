@@ -24,6 +24,21 @@ fn reg_type_into_functor(r: RegType) -> MachineStub {
     }
 }
 
+fn predicate_indicator_functor(name: Atom, arity: usize) -> MachineStub {
+    functor!((atom!("/")), [atom_as_cell(name), fixnum(arity)])
+}
+
+fn call_like_functor(instr: Atom, name: Atom, arity: usize) -> MachineStub {
+    let predicate_indicator = predicate_indicator_functor(name, arity);
+    functor!((instr), [functor(predicate_indicator)])
+}
+
+fn call_like_functor_with_reg(instr: Atom, name: Atom, arity: usize, r: RegType) -> MachineStub {
+    let predicate_indicator = predicate_indicator_functor(name, arity);
+    let rt_stub = reg_type_into_functor(r);
+    functor!((instr), [functor(predicate_indicator), functor(rt_stub)])
+}
+
 impl Level {
     fn into_functor(self) -> MachineStub {
         match self {
@@ -186,12 +201,10 @@ impl IndexingInstruction {
                 atom!("switch_on_structure"),
                 1,
                 structures.iter().map(|((name, arity), ptr)| {
+                    let predicate_indicator = predicate_indicator_functor(*name, *arity);
                     functor!(
                         atom!(":"),
-                        [
-                            functor((atom!("/")), [atom_as_cell(name), fixnum((*arity))]),
-                            indexing_code_ptr((*ptr))
-                        ]
+                        [functor(predicate_indicator), indexing_code_ptr((*ptr))]
                     )
                 }),
             ),
@@ -510,19 +523,16 @@ impl Instruction {
                 functor!(atom!("allocate"), [fixnum(num_frames)])
             }
             &Instruction::CallNamed(arity, name, ..) => {
-                functor!(atom!("call"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("call"), name, arity)
             }
             &Instruction::ExecuteNamed(arity, name, ..) => {
-                functor!(atom!("execute"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("execute"), name, arity)
             }
             &Instruction::DefaultCallNamed(arity, name, ..) => {
-                functor!(atom!("call_default"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("call_default"), name, arity)
             }
             &Instruction::DefaultExecuteNamed(arity, name, ..) => {
-                functor!(
-                    atom!("execute_default"),
-                    [atom_as_cell(name), fixnum(arity)]
-                )
+                call_like_functor(atom!("execute_default"), name, arity)
             }
             &Instruction::CallN(arity) => {
                 functor!(atom!("call_n"), [fixnum(arity)])
@@ -565,7 +575,7 @@ impl Instruction {
             | &Instruction::CallSort
             | &Instruction::CallGetNumber(_) => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("call"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("call"), name, arity)
             }
             //
             &Instruction::ExecuteTermGreaterThan
@@ -591,7 +601,7 @@ impl Instruction {
             | &Instruction::ExecuteSort
             | &Instruction::ExecuteGetNumber(_) => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("execute"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("execute"), name, arity)
             }
             //
             &Instruction::DefaultCallTermGreaterThan
@@ -617,7 +627,7 @@ impl Instruction {
             | &Instruction::DefaultCallSort
             | &Instruction::DefaultCallGetNumber(_) => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("call_default"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("call_default"), name, arity)
             }
             //
             &Instruction::DefaultExecuteTermGreaterThan
@@ -643,10 +653,7 @@ impl Instruction {
             | &Instruction::DefaultExecuteSort
             | &Instruction::DefaultExecuteGetNumber(_) => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(
-                    atom!("execute_default"),
-                    [atom_as_cell(name), fixnum(arity)]
-                )
+                call_like_functor(atom!("execute_default"), name, arity)
             }
             &Instruction::CallIsAtom(r)
             | &Instruction::CallIsAtomic(r)
@@ -658,12 +665,7 @@ impl Instruction {
             | &Instruction::CallIsNonVar(r)
             | &Instruction::CallIsVar(r) => {
                 let (name, arity) = self.to_name_and_arity();
-                let rt_stub = reg_type_into_functor(r);
-
-                functor!(
-                    atom!("call"),
-                    [atom_as_cell(name), fixnum(arity), functor(rt_stub)]
-                )
+                call_like_functor_with_reg(atom!("call"), name, arity, r)
             }
             &Instruction::ExecuteIsAtom(r)
             | &Instruction::ExecuteIsAtomic(r)
@@ -675,12 +677,7 @@ impl Instruction {
             | &Instruction::ExecuteIsNonVar(r)
             | &Instruction::ExecuteIsVar(r) => {
                 let (name, arity) = self.to_name_and_arity();
-                let rt_stub = reg_type_into_functor(r);
-
-                functor!(
-                    atom!("execute"),
-                    [atom_as_cell(name), fixnum(arity), functor(rt_stub)]
-                )
+                call_like_functor_with_reg(atom!("execute"), name, arity, r)
             }
             //
             &Instruction::CallAtomChars
@@ -919,13 +916,13 @@ impl Instruction {
             | &Instruction::CallEd25519VerifyRaw
             | &Instruction::CallEd25519SeedToPublicKey => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("call"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("call"), name, arity)
             }
             //
             #[cfg(feature = "crypto-full")]
             &Instruction::CallCryptoDataEncrypt | &Instruction::CallCryptoDataDecrypt => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("call"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("call"), name, arity)
             }
             //
             &Instruction::CallBeta
@@ -941,7 +938,7 @@ impl Instruction {
             | &Instruction::CallInvErf
             | &Instruction::CallInvErfc => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("call"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("call"), name, arity)
             }
             &Instruction::ExecuteAtomChars
             | &Instruction::ExecuteAtomCodes
@@ -1179,13 +1176,13 @@ impl Instruction {
             | &Instruction::ExecuteEd25519VerifyRaw
             | &Instruction::ExecuteEd25519SeedToPublicKey => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("execute"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("execute"), name, arity)
             }
             //
             #[cfg(feature = "crypto-full")]
             &Instruction::ExecuteCryptoDataEncrypt | &Instruction::ExecuteCryptoDataDecrypt => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("execute"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("execute"), name, arity)
             }
             //
             &Instruction::ExecuteBeta
@@ -1201,7 +1198,7 @@ impl Instruction {
             | &Instruction::ExecuteInvErf
             | &Instruction::ExecuteInvErfc => {
                 let (name, arity) = self.to_name_and_arity();
-                functor!(atom!("execute"), [atom_as_cell(name), fixnum(arity)])
+                call_like_functor(atom!("execute"), name, arity)
             }
             &Instruction::Deallocate => {
                 functor!(atom!("deallocate"))
