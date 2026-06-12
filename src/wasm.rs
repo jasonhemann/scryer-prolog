@@ -120,13 +120,12 @@ impl WasmQueryState {
     /// Gets the next leaf answer.
     ///
     /// This follows the Javascript iterator protocol, so it returns an object that
-    /// contains a `done` field and a `value` field. If `done` is `false`, then the query ended
+    /// contains a `done` field and a `value` field. If `done` is `true`, then the query ended
     /// and control of the `Machine` will be given back to the `Machine` that created this query.
     /// Any call after that will result in an error.
     #[wasm_bindgen(js_name = next)]
     pub fn next_answer(&mut self) -> Result<JsValue, JsValue> {
         let ret = js_sys::Object::new();
-        let mut error = None;
         let mut to_drop = false;
         match &mut self.inner {
             Some(ref mut inner) => {
@@ -136,9 +135,14 @@ impl WasmQueryState {
                         js_sys::Reflect::set(&ret, &"done".into(), &false.into()).unwrap();
                     }
                     Some(Err(error_term)) => {
-                        let js_error = js_sys::Error::new("Prolog error");
-                        js_error.set_cause(&error_term.into());
-                        error = Some(js_error);
+                        js_sys::Reflect::set(
+                            &ret,
+                            &"value".into(),
+                            &LeafAnswer::Exception(error_term).into(),
+                        )
+                        .unwrap();
+                        js_sys::Reflect::set(&ret, &"done".into(), &false.into()).unwrap();
+                        to_drop = true;
                     }
                     None => {
                         js_sys::Reflect::set(&ret, &"done".into(), &true.into()).unwrap();
@@ -147,11 +151,6 @@ impl WasmQueryState {
                 })
             }
             None => return Err(js_sys::Error::new("This query was already dropped").into()),
-        }
-
-        if let Some(e) = error {
-            self.drop_inner();
-            return Err(JsValue::from(e));
         }
 
         if to_drop {
