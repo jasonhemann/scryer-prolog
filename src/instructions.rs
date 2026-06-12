@@ -862,6 +862,7 @@ impl Instruction {
             | &Instruction::CallLoadHTML
             | &Instruction::CallLoadXML
             | &Instruction::CallGetEnv
+            | &Instruction::CallGetEnvList
             | &Instruction::CallSetEnv
             | &Instruction::CallUnsetEnv
             | &Instruction::CallShell
@@ -1122,6 +1123,7 @@ impl Instruction {
             | &Instruction::ExecuteLoadHTML
             | &Instruction::ExecuteLoadXML
             | &Instruction::ExecuteGetEnv
+            | &Instruction::ExecuteGetEnvList
             | &Instruction::ExecuteSetEnv
             | &Instruction::ExecuteUnsetEnv
             | &Instruction::ExecuteShell

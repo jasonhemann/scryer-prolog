@@ -32,9 +32,10 @@ finding out the PID of the running system.
 :- use_module(library(lists)).
 :- use_module(library(si)).
 
-%% getenv(+Key, -Value).
+%% getenv(?Key, -Value).
 %
 % True iff Value contains the value of the environment variable Key.
+% If Key is a variable, environment variables are enumerated.
 % Example:
 %
 % ```
@@ -42,8 +43,12 @@ finding out the PID of the running system.
 %    Ls = "en_US.UTF-8".
 % ```
 getenv(Key, Value) :-
-        must_be_env_var(Key),
-        '$getenv'(Key, Value).
+        (   var(Key) ->
+            '$getenv_list'(Envs),
+            lists:member(Key=Value, Envs)
+        ;   must_be_env_var(Key),
+            '$getenv'(Key, Value)
+        ).
 
 %% setenv(+Key, +Value).
 %

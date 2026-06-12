@@ -555,6 +555,8 @@ enum SystemClauseType {
     LoadXML,
     #[strum_discriminants(strum(props(Arity = "2", Name = "$getenv")))]
     GetEnv,
+    #[strum_discriminants(strum(props(Arity = "1", Name = "$getenv_list")))]
+    GetEnvList,
     #[strum_discriminants(strum(props(Arity = "2", Name = "$setenv")))]
     SetEnv,
     #[strum_discriminants(strum(props(Arity = "1", Name = "$unsetenv")))]

@@ -5292,8 +5292,16 @@ impl Machine {
                         self.get_env();
                         step_or_fail!(self.machine_st, self.machine_st.p += 1);
                     }
+                    &Instruction::CallGetEnvList => {
+                        self.get_env_list();
+                        step_or_fail!(self.machine_st, self.machine_st.p += 1);
+                    }
                     &Instruction::ExecuteGetEnv => {
                         self.get_env();
+                        step_or_fail!(self.machine_st, self.machine_st.p = self.machine_st.cp);
+                    }
+                    &Instruction::ExecuteGetEnvList => {
+                        self.get_env_list();
                         step_or_fail!(self.machine_st, self.machine_st.p = self.machine_st.cp);
                     }
                     &Instruction::CallSetEnv => {

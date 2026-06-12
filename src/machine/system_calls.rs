@@ -8657,6 +8657,43 @@ impl Machine {
     }
 
     #[inline(always)]
+    pub(crate) fn get_env_list(&mut self) {
+        let mut envs = vec![];
+
+        for (key, value) in env::vars_os() {
+            let (Ok(key), Ok(value)) = (key.into_string(), value.into_string()) else {
+                continue;
+            };
+
+            let key =
+                step_or_resource_error!(self.machine_st, self.machine_st.heap.allocate_cstr(&key));
+            let value = step_or_resource_error!(
+                self.machine_st,
+                self.machine_st.heap.allocate_cstr(&value)
+            );
+
+            let mut env_pair_writer = Heap::functor_writer(vec![
+                FunctorElement::Cell(atom_as_cell!(atom!("="), 2)),
+                FunctorElement::AbsoluteCell(key),
+                FunctorElement::AbsoluteCell(value),
+            ]);
+            let env_pair = step_or_resource_error!(
+                self.machine_st,
+                env_pair_writer(&mut self.machine_st.heap)
+            );
+
+            envs.push(env_pair);
+        }
+
+        let envs = step_or_resource_error!(
+            self.machine_st,
+            sized_iter_to_heap_list(&mut self.machine_st.heap, envs.len(), envs.into_iter())
+        );
+
+        unify!(self.machine_st, self.machine_st.registers[1], envs);
+    }
+
+    #[inline(always)]
     pub(crate) fn set_env(&mut self) {
         let key = self
             .machine_st
