@@ -45,6 +45,7 @@ pub enum Token {
     OpenCurly,         // '{'
     CloseCurly,        // '}'
     HeadTailSeparator, // '|'
+    DoubleBar,         // '||'
     Comma,             // ','
     End,
 }
@@ -1050,6 +1051,11 @@ impl<'a, R: CharRead> Lexer<'a, R> {
 
                 if c == '|' {
                     self.skip_char(c);
+                    if matches!(self.lookahead_char(), Ok('|')) {
+                        self.skip_char('|');
+                        return Ok(Token::DoubleBar);
+                    }
+
                     return Ok(Token::HeadTailSeparator);
                 }
 
