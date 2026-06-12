@@ -817,6 +817,10 @@ impl<'a, R: CharRead> Parser<'a, R> {
                     return false;
                 }
 
+                if self.stack[idx].tt == TokenType::HeadTailSeparator {
+                    return false;
+                }
+
                 if let Some(atom) = self.stack[idx].tt.sep_to_atom() {
                     self.terms
                         .push(Term::Literal(Cell::default(), Literal::Atom(atom)));

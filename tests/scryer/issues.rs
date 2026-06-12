@@ -161,6 +161,16 @@ fn issue3262_read_from_stdin_no_newline() {
     load_module_test_with_input("tests-pl/issue3262.pl", "hello.", "hello");
 }
 
+// issue #3140
+#[test]
+#[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
+fn issue3140_bar_parenthesized_syntax() {
+    load_module_test(
+        "tests-pl/issue3140_bar_parenthesized_syntax.pl",
+        "syntax_error(incomplete_reduction)\n",
+    );
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[cfg(all(feature = "http", not(target_arch = "wasm32")))]
 #[cfg_attr(miri, ignore = "it takes too long to run")]
