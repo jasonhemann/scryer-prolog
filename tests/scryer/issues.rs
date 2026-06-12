@@ -199,3 +199,13 @@ async fn sigint_interrupts_nonterminating_goals() {
 fn discussion3359() {
     load_module_test("tests-pl/discussion3359.pl", "");
 }
+
+// issue #3370
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue3370_current_predicate_call() {
+    load_module_test(
+        "tests-pl/issue3370_current_predicate_call.pl",
+        "existence_error(procedure,foo/1)\nok\n",
+    );
+}
