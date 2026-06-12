@@ -2161,6 +2161,15 @@ impl MachineState {
                                 4,
                             ));
                         }
+                        _ if path.is_dir() => {
+                            // Some OSes report opening a directory for output as
+                            // IsADirectory/Other instead of PermissionDenied.
+                            return Err(self.open_permission_error(
+                                self.registers[1],
+                                atom!("open"),
+                                4,
+                            ));
+                        }
                         _ => {
                             // assume the OS is out of file descriptors.
                             let stub = functor_stub(atom!("open"), 4);
