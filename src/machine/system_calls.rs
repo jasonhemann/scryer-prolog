@@ -3034,7 +3034,7 @@ impl Machine {
                     };
                 }
 
-                macro_check!(alpha_char, atom!("alpha"));
+                method_check!(is_alphabetic, atom!("alpha"));
                 method_check!(is_alphabetic, atom!("alphabetic"));
                 method_check!(is_alphanumeric, atom!("alphanumeric"));
                 macro_check!(alpha_numeric_char, atom!("alnum"));
