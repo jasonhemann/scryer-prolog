@@ -107,13 +107,19 @@ ensure_escaped([X | Y], Field) :-
   escaped_field([X | Y], Field).
 
 
+write_escaped_field(Out, Field) :-
+  ( (atom(Field); integer(Field); float(Field)) ->
+    format(Out, "~w", [Field])
+  ; format(Out, "~s", [Field]) ).
+
+
 write_field(Out, Field, Opt) :-
   ( Field \== [] ->
     ensure_escaped(Field, Field0),
-    format(Out, "~w", [Field0])
+    write_escaped_field(Out, Field0)
   ; option(null_value(Null_Value), Opt),
     ( Null_Value == empty -> true
-    ; format(Out, "~w", [Null_Value]))).
+    ; write_escaped_field(Out, Null_Value))).
 
 
 write_row(Out, [Field], Opt) :-

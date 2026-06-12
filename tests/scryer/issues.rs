@@ -147,6 +147,14 @@ fn issue_path_canonical() {
     load_module_test("tests-pl/issue_path_canonical.pl", "path_canonicalized");
 }
 
+// issue #2486
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue2486_csv_write_strings() {
+    load_module_test("tests-pl/issue2486.pl", "csv_output_ok");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]
