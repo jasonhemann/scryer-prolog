@@ -311,8 +311,22 @@ instruction_match(Term, VarList) :-
        )
     ;  Term = end_of_file ->
        halt
-    ;  submit_query_and_print_results(Term, VarList)
+    ;  toplevel_goal_rewrite(Term, Goal),
+       submit_query_and_print_results(Goal, VarList)
     ).
+
+toplevel_goal_rewrite((Goal0, Goals0), (Goal, Goals)) :-
+    !,
+    toplevel_goal_rewrite(Goal0, Goal),
+    toplevel_goal_rewrite(Goals0, Goals).
+toplevel_goal_rewrite([Item], Goal) :-
+    atom(Item),
+    !,
+    (  Item == user ->
+       Goal = load(user_input)
+    ;  Goal = consult(Item)
+    ).
+toplevel_goal_rewrite(Goal, Goal).
 
 %% run_query(+QueryChars, +Callback_3, +Options)
 %
