@@ -169,6 +169,69 @@ during the installation of the rust toolchain.
 cargo install --locked scryer-prolog
 ```
 
+### Embedding Scryer in Rust
+
+The current git version also exposes a Rust API for embedding Scryer in another
+Rust program. The published crates.io package may lag behind the repository, so
+early adopters should usually depend on the git repository or on a local path:
+
+```toml
+[dependencies]
+scryer-prolog = { git = "https://github.com/mthom/scryer-prolog.git" }
+```
+
+or:
+
+```toml
+[dependencies]
+scryer-prolog = { path = "../scryer-prolog" }
+```
+
+For a smaller embedding build, disable default features and enable only the
+features your application needs:
+
+```toml
+[dependencies]
+scryer-prolog = { git = "https://github.com/mthom/scryer-prolog.git", default-features = false }
+```
+
+The main entry point is `MachineBuilder`, which builds a `Machine`. Programs can
+load Prolog source with `load_module_string/2` or `consult_module_string/2`, and
+can run queries with `run_query/1`. The iterator returned by `run_query/1`
+yields `LeafAnswer` values, or a `Term` if the query raises a Prolog exception.
+
+```rust
+use scryer_prolog::{LeafAnswer, MachineBuilder, Term};
+
+fn main() {
+    let mut machine = MachineBuilder::default().build();
+
+    machine.load_module_string(
+        "facts",
+        r#"
+        parent(ada, bob).
+        parent(bob, cy).
+        "#,
+    );
+
+    let answers = machine
+        .run_query("parent(ada, Child).")
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+
+    assert_eq!(
+        answers,
+        [LeafAnswer::from_bindings([(
+            "Child",
+            Term::atom("bob")
+        )])]
+    );
+}
+```
+
+More complete examples live in `src/machine/lib_machine/tests.rs`, and generated
+API documentation can be built from a checkout with `cargo doc --open`.
+
 ### Caveats for Windows
 
 On Windows, Scryer Prolog is easier to build inside a [MSYS2](https://www.msys2.org/)
