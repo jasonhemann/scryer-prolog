@@ -67,6 +67,13 @@ fn issue2725_dcg_without_module() {
     load_module_test("tests-pl/issue2725.pl", "");
 }
 
+// issue #2753
+#[test]
+#[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
+fn issue2753_rational_int_pow() {
+    load_module_test("tests-pl/issue2753.pl", "ok");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]

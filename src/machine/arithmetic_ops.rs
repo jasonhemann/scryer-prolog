@@ -1,4 +1,4 @@
-use dashu::base::{Abs, Gcd, Signed, UnsignedAbs};
+use dashu::base::{Abs, BitTest, Gcd, Signed, UnsignedAbs};
 use dashu::integer::fast_div::ConstDivisor;
 use dashu::integer::IBig;
 use divrem::*;
@@ -305,6 +305,39 @@ pub(crate) fn float_pow(n1: Number, n2: Number) -> Result<Number, MachineStubGen
     )?)))
 }
 
+fn rational_binary_pow(mut n: Rational, power: &Integer) -> Rational {
+    let mut power = power.abs();
+    let mut result = Rational::from(1);
+
+    while !power.is_zero() {
+        if power.bit(0) {
+            result *= &n;
+        }
+
+        power >>= 1;
+
+        if !power.is_zero() {
+            n = &n * &n;
+        }
+    }
+
+    result
+}
+
+fn rational_int_pow(
+    n: TypedArenaPtr<Rational>,
+    power: Integer,
+    arena: &mut Arena,
+) -> Result<Number, MachineStubGen> {
+    let result = rational_binary_pow((*n).clone(), &power);
+
+    if power.is_negative() {
+        Ok(Number::arena_from(Rational::from(1) / result, arena))
+    } else {
+        Ok(Number::arena_from(result, arena))
+    }
+}
+
 pub(crate) fn int_pow(n1: Number, n2: Number, arena: &mut Arena) -> Result<Number, MachineStubGen> {
     if n1.is_zero() && n2.is_negative() {
         let stub_gen = || {
@@ -371,6 +404,10 @@ pub(crate) fn int_pow(n1: Number, n2: Number, arena: &mut Arena) -> Result<Numbe
                 Ok(Number::arena_from(binary_pow((*n1).clone(), &n2), arena))
             }
         }
+        (Number::Rational(n1), Number::Fixnum(n2)) => {
+            rational_int_pow(n1, Integer::from(n2.get_num()), arena)
+        }
+        (Number::Rational(n1), Number::Integer(n2)) => rational_int_pow(n1, (*n2).clone(), arena),
         (n1, Number::Integer(n2)) => {
             let f1 = float(n1)?;
             let f2 = float(Number::Integer(n2))?;
