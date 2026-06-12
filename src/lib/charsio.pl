@@ -315,9 +315,9 @@ get_line_to_chars(Stream, Cs0, Cs) :-
         '$get_n_chars'(Stream, 1, Char), % this also works for binary streams
         (   Char == [] -> Cs0 = Cs
         ;   Char = [C],
-            Cs0 = [C|Rest],
-            (   C == '\n' -> Rest = Cs
-            ;   get_line_to_chars(Stream, Rest, Cs)
+            (   C == '\n' -> Cs0 = Cs
+            ;   Cs0 = [C|Rest],
+                get_line_to_chars(Stream, Rest, Cs)
             )
         ).
 

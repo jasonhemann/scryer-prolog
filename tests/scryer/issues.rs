@@ -67,6 +67,13 @@ fn issue2725_dcg_without_module() {
     load_module_test("tests-pl/issue2725.pl", "");
 }
 
+// issue #2787
+#[test]
+#[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
+fn issue2787_get_line_to_chars_excludes_newline() {
+    load_module_test_with_input("tests-pl/issue2787.pl", "abc\n", "ok");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]
