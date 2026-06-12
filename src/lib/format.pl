@@ -107,9 +107,11 @@ user:goal_expansion(format_(Fs,Args,Cs0,Cs),
               E,
               % no partial evaluation for uses of format_//2 that
               % cannot be compiled statically, for example those where
-              % the argument list is a variable, or where ~*n occurs
-              % in the format string, or a domain error occurs
+              % the argument list is a variable, where ~*n occurs in
+              % the format string, or where validation would raise an
+              % error that should be reported at runtime
               (   (   E = error(instantiation_error,_)
+                  ;   E = error(type_error(_,_), _)
                   ;   E = error(domain_error(_,_), _)
                   ) ->
                   false

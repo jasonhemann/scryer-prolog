@@ -1,0 +1,2 @@
+   error(type_error(list,a),can_be/2).
+   error(type_error(list,1),must_be/2).
