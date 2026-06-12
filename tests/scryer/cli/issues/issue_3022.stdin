@@ -1,0 +1,4 @@
+use_module(library(freeze)).
+assertz((p(A+B) :- freeze(A, A=B))).
+p(P).
+halt.

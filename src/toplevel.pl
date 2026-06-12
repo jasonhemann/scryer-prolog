@@ -380,7 +380,7 @@ run_query_goal(QueryGoal, VarNames, Callback_3, _) :-
                 )
             ;   call(Callback_3, final(true), [], _)
             )
-        ;   copy_term([Vars1, ResVars], [Vars1, ResVars], ResGoals),
+        ;   copy_term([VarNames, Vars1, ResVars], [VarNames, Vars1, ResVars], ResGoals),
             term_variables(ResGoals, ResGoalVars),
             append([Vars1, ResGoalVars, ResVars], Vars2),
             charsio:extend_var_list(Vars2, VarNames, NewVarNames, fabricated),
