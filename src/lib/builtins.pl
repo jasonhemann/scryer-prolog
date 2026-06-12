@@ -896,7 +896,9 @@ findall_cleanup(LhLength, Error) :-
 
 %% findall(Template, Goal, Solutions).
 %
-% Unify Solutions with a list of all values that variables in Template can take in Goal.
+% Unify Solutions with the list of all values acquired by Template on successive
+% solutions of Goal. Each answer is copied, so variables that remain in Template
+% for a solution are fresh in the corresponding element of Solutions.
 % `findall/3` is equivalent to `bagof/3` with all free variables scoped to the Goal (`^` operator)
 % except that `bagof/3` fails when no solutions are found and `findall/3` unifies with an empty list.
 % Example:
@@ -907,6 +909,8 @@ findall_cleanup(LhLength, Error) :-
 % f(1,4).
 % ?- findall(X-Y, f(X, Y), Solutions).
 %    Solutions = [1-2,1-3,1-4].
+% ?- findall(f(X,Y), (X = a ; X = b), Solutions).
+%    Solutions = [f(a,_A),f(b,_B)].
 % ```
 findall(Template, Goal, Solutions) :-
     error:can_be(list, Solutions),
