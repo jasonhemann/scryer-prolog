@@ -45,6 +45,10 @@ test_round(X, Exp) :-
     Y == Exp,
     call(is, Y, round(X)).
 
+test_float_rounding_type_error(Expr, Arg) :-
+    catch((_ is Expr, false), error(type_error(float, Arg), _), true),
+    catch((call(is, _, Expr), false), error(type_error(float, Arg), _), true).
+
 test_float(X, Exp) :-
     Y is float(X),
     Y == Exp,
@@ -138,10 +142,9 @@ test_atan(X) :-
     call(is, Y, atan(Tan)).
 
 test_bitwise_complement(X, Exp) :-
-    X2 is floor(X),
-    Y is \X2,
+    Y is \X,
     Y == Exp,
-    call(is, Y, \X2).
+    call(is, Y, \X).
 
 test_sign(X, Exp) :-
     Y is sign(X),
@@ -351,31 +354,43 @@ test("neg", (
 )).
 
 test("truncate", (
-    forall(arithmetic_tests:test_value(
-        X, Exp,
-        [1, -2, 3, -5, 0, 0, 18446744073709551616, -9223372036854775808]
-    ), arithmetic_tests:test_truncate(X, Exp))
+    forall(
+        lists:member(X-Exp, [3.4-3, (-5.6)-(-5)]),
+        arithmetic_tests:test_truncate(X, Exp)
+    )
 )).
 
 test("floor", (
-    forall(arithmetic_tests:test_value(
-        X, Exp,
-        [1, -2, 3, -6, 0, -1, 18446744073709551616, -9223372036854775808]
-    ), arithmetic_tests:test_floor(X, Exp))
+    forall(
+        lists:member(X-Exp, [3.4-3, (-5.6)-(-6)]),
+        arithmetic_tests:test_floor(X, Exp)
+    )
 )).
 
 test("ceiling", (
-    forall(arithmetic_tests:test_value(
-        X, Exp,
-        [1, -2, 4, -5, 1, 0, 18446744073709551616, -9223372036854775808]
-    ), arithmetic_tests:test_ceiling(X, Exp))
+    forall(
+        lists:member(X-Exp, [3.4-4, (-5.6)-(-5)]),
+        arithmetic_tests:test_ceiling(X, Exp)
+    )
 )).
 
 test("round", (
-    forall(arithmetic_tests:test_value(
-        X, Exp,
-        [1, -2, 3, -6, 1, -1, 18446744073709551616, -9223372036854775808]
-    ), arithmetic_tests:test_round(X, Exp))
+    forall(
+        lists:member(X-Exp, [3.4-3, (-5.6)-(-6)]),
+        arithmetic_tests:test_round(X, Exp)
+    )
+)).
+
+test("float_rounding_type_errors", (
+    forall(
+        lists:member(Expr-Arg, [
+            floor(1)-1,
+            truncate(1)-1,
+            ceiling(1)-1,
+            round(1)-1
+        ]),
+        arithmetic_tests:test_float_rounding_type_error(Expr, Arg)
+    )
 )).
 
 test("float", (
@@ -451,10 +466,19 @@ test("atan", (
 )).
 
 test("bitwise_complement", (
-    forall(arithmetic_tests:test_value(
-        X, Exp,
-        [-2, 1, -4, 5, -1, 0, -18446744073709551617, 9223372036854775807]
-    ), arithmetic_tests:test_bitwise_complement(X, Exp)),
+    forall(
+        lists:member(X-Exp, [
+            1-(-2),
+            (-2)-1,
+            3-(-4),
+            (-6)-5,
+            0-(-1),
+            (-1)-0,
+            18446744073709551616-(-18446744073709551617),
+            (-9223372036854775808)-9223372036854775807
+        ]),
+        arithmetic_tests:test_bitwise_complement(X, Exp)
+    ),
     \+ catch(_ is \1.0, _, false)
 )).
 

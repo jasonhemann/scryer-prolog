@@ -79,6 +79,39 @@ fn numerical_type_error(
     })
 }
 
+fn numeric_evaluation_error(
+    err: EvalError,
+    stub_gen: impl Fn() -> MachineStub + 'static,
+) -> MachineStubGen {
+    Box::new(move |machine_st| {
+        let eval_error = machine_st.evaluation_error(err);
+        let stub = stub_gen();
+
+        machine_st.error_form(eval_error, stub)
+    })
+}
+
+fn rounding_float_arg(n: Number, functor: Atom) -> Result<f64, MachineStubGen> {
+    match n {
+        Number::Float(f) => {
+            let stub_gen = move || functor_stub(functor, 1);
+            try_numeric_result!(result_f(&Number::Float(f)), stub_gen)
+        }
+        other => Err(numerical_type_error(ValidType::Float, other, move || {
+            functor_stub(functor, 1)
+        })),
+    }
+}
+
+fn rounded_float_to_integer(
+    f: f64,
+    functor: Atom,
+    arena: &mut Arena,
+) -> Result<Number, MachineStubGen> {
+    rnd_i(&Number::Float(OrderedFloat(f)), arena)
+        .map_err(move |err| numeric_evaluation_error(err, move || functor_stub(functor, 1)))
+}
+
 fn isize_gcd(n1: isize, n2: isize) -> Option<isize> {
     if n1 == 0 {
         return n2.checked_abs();
@@ -1053,52 +1086,24 @@ pub(crate) fn sqrt(n1: Number) -> Result<f64, MachineStubGen> {
     unary_float_fn_template(n1, |f| f.sqrt())
 }
 
-#[inline]
-pub(crate) fn floor(n1: Number, arena: &mut Arena) -> Number {
-    rnd_i(&n1, arena).unwrap_or_else(|_err| {
-        // FIXME: Currently floor/1 (and several call sites) are infallible,
-        // but the failing cases (when `n1` is `Number::Float(NAN)` or `Number::Float(INFINITY)`)
-        // are not reachable with standard is/2 operations.
-        todo!("Make floor/1 fallible");
-    })
+pub(crate) fn floor(n1: Number, arena: &mut Arena) -> Result<Number, MachineStubGen> {
+    let f = rounding_float_arg(n1, atom!("floor"))?;
+    rounded_float_to_integer(f.floor(), atom!("floor"), arena)
 }
 
-#[inline]
-pub(crate) fn ceiling(n1: Number, arena: &mut Arena) -> Number {
-    let n1 = neg(n1, arena);
-    let n1 = floor(n1, arena);
-
-    neg(n1, arena)
+pub(crate) fn ceiling(n1: Number, arena: &mut Arena) -> Result<Number, MachineStubGen> {
+    let f = rounding_float_arg(n1, atom!("ceiling"))?;
+    rounded_float_to_integer(f.ceil(), atom!("ceiling"), arena)
 }
 
-#[inline]
-pub(crate) fn truncate(n: Number, arena: &mut Arena) -> Number {
-    if n.is_negative() {
-        let n = abs(n, arena);
-        let n = floor(n, arena);
-
-        neg(n, arena)
-    } else {
-        floor(n, arena)
-    }
+pub(crate) fn truncate(n: Number, arena: &mut Arena) -> Result<Number, MachineStubGen> {
+    let f = rounding_float_arg(n, atom!("truncate"))?;
+    rounded_float_to_integer(f.trunc(), atom!("truncate"), arena)
 }
 
 pub(crate) fn round(num: Number, arena: &mut Arena) -> Result<Number, MachineStubGen> {
-    let res = match num {
-        Number::Fixnum(_) | Number::Integer(_) => num,
-        Number::Rational(rat) => Number::arena_from(rat.round(), arena),
-        Number::Float(f) => Number::Float(OrderedFloat((*f).round())),
-    };
-
-    // FIXME: make round/1 return EvalError
-    rnd_i(&res, arena).map_err(|err| -> MachineStubGen {
-        Box::new(move |machine_st| {
-            let eval_error = machine_st.evaluation_error(err);
-            let stub = functor_stub(atom!("round"), 1);
-
-            machine_st.error_form(eval_error, stub)
-        })
-    })
+    let f = rounding_float_arg(num, atom!("round"))?;
+    rounded_float_to_integer(f.round(), atom!("round"), arena)
 }
 
 pub(crate) fn bitwise_complement(n1: Number, arena: &mut Arena) -> Result<Number, MachineStubGen> {
@@ -1331,10 +1336,10 @@ impl MachineState {
                             atom!("float") => interms.push(Number::Float(OrderedFloat(
                                 drop_iter_on_err!(self, iter, float(a1))
                             ))),
-                            atom!("truncate") => interms.push(truncate(a1, &mut self.arena)),
+                            atom!("truncate") => interms.push(drop_iter_on_err!(self, iter, truncate(a1, &mut self.arena))),
                             atom!("round") => interms.push(drop_iter_on_err!(self, iter, round(a1, &mut self.arena))),
-                            atom!("ceiling") => interms.push(ceiling(a1, &mut self.arena)),
-                            atom!("floor") => interms.push(floor(a1, &mut self.arena)),
+                            atom!("ceiling") => interms.push(drop_iter_on_err!(self, iter, ceiling(a1, &mut self.arena))),
+                            atom!("floor") => interms.push(drop_iter_on_err!(self, iter, floor(a1, &mut self.arena))),
                             atom!("\\") => interms.push(
                                 drop_iter_on_err!(self, iter, bitwise_complement(a1, &mut self.arena))
                             ),

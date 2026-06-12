@@ -694,7 +694,7 @@ impl MachineState {
     fn truncate_instr(&mut self, a1: &ArithmeticTerm, t: usize) {
         let n1 = try_or_throw!(self, self.get_number(a1), return);
 
-        let value = truncate(n1, &mut self.arena);
+        let value = try_or_throw_gen!(self, truncate(n1, &mut self.arena));
         self.registers[t] = HeapCellValue::from((value, &mut self.arena));
         self.p += 1;
     }
@@ -712,7 +712,7 @@ impl MachineState {
     fn ceiling_instr(&mut self, a1: &ArithmeticTerm, t: usize) {
         let n1 = try_or_throw!(self, self.get_number(a1), return);
 
-        let value = ceiling(n1, &mut self.arena);
+        let value = try_or_throw_gen!(self, ceiling(n1, &mut self.arena));
         self.registers[t] = HeapCellValue::from((value, &mut self.arena));
         self.p += 1;
     }
@@ -721,7 +721,7 @@ impl MachineState {
     fn floor_instr(&mut self, a1: &ArithmeticTerm, t: usize) {
         let n1 = try_or_throw!(self, self.get_number(a1), return);
 
-        let value = floor(n1, &mut self.arena);
+        let value = try_or_throw_gen!(self, floor(n1, &mut self.arena));
         self.registers[t] = HeapCellValue::from((value, &mut self.arena));
         self.p += 1;
     }
