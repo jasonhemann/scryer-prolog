@@ -18,6 +18,7 @@ but they're not part of the ISO Prolog standard at the moment.
                     succ/2,
                     call_nth/2,
                     countall/2,
+                    findall/4,
                     copy_term_nat/2,
 		    copy_term/3]).
 
@@ -30,6 +31,15 @@ but they're not part of the ISO Prolog standard at the moment.
 :- use_module(library(lists), [maplist/3]).
 
 :- use_module(library('$project_atts')).
+
+:- meta_predicate(findall(?, 0, ?, ?)).
+
+%% findall(Template, Goal, Solutions0, Solutions1)
+%
+% Similar to `findall/3` but returns the solutions as the difference list
+% `Solutions0-Solutions1`.
+findall(Template, Goal, Solutions0, Solutions1) :-
+    builtins:findall(Template, Goal, Solutions0, Solutions1).
 
 :- meta_predicate(forall(0, 0)).
 

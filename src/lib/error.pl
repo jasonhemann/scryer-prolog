@@ -10,6 +10,7 @@
                   type_error/2,
                   representation_error/1,
                   resource_error/1,
+                  error/2,
                   instantiation_error/1,
                   domain_error/3,
                   type_error/3,
@@ -239,6 +240,12 @@ representation_error(Flag) :-
 
 resource_error(Resource) :-
     throw(error(resource_error(Resource), [])).
+
+error(Error_term, Imp_def) :-
+    (   var(Error_term) ->
+        throw(error(instantiation_error, error/2))
+    ;   throw(error(Error_term, Imp_def))
+    ).
 
 /* - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
    The variants *with* context would not have been needed if
