@@ -542,6 +542,10 @@ impl<'a, R: CharRead> Parser<'a, R> {
         if TokenType::Term == self.stack[stack_len].tt
             && atomize_term(&self.terms[idx - 1]).is_some()
         {
+            if self.stack[stack_len].spec == BTERM {
+                return false;
+            }
+
             self.stack.truncate(stack_len + 1);
 
             let mut subterms: Vec<_> = self.terms.drain(idx..).collect();
@@ -573,10 +577,6 @@ impl<'a, R: CharRead> Parser<'a, R> {
                     ref mut unfold_bounds,
                 }) = self.stack.last_mut()
                 {
-                    if *spec == BTERM {
-                        return false;
-                    }
-
                     *tt = TokenType::Term;
                     *priority = 0;
                     *spec = TERM;

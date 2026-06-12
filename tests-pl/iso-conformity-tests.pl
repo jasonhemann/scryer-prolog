@@ -1020,6 +1020,8 @@ test_325 :- test_syntax_error("writeq({[y}]).", syntax_error(incomplete_reductio
 
 test_326 :- test_syntax_error("(>)(1,2).", syntax_error(incomplete_reduction)).
 
+test_327 :- test_syntax_error("((>)(1).", syntax_error(incomplete_reduction)).
+
 run_tests([Test|Tests]) -->
     (  { call(Test) } ->
        []
