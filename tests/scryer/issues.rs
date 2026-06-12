@@ -67,6 +67,14 @@ fn issue2725_dcg_without_module() {
     load_module_test("tests-pl/issue2725.pl", "");
 }
 
+// issue #2623: term_expansion/2 to [] should remove the term.
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue2623_term_expansion_empty_list() {
+    load_module_test("tests-pl/issue2623.pl", "ok");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]

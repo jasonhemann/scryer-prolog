@@ -49,6 +49,8 @@ expand_term(Term, ExpandedTerm) :-
              loader:'$print_message_and_fail'(E)) ->
        (  var(ExpandedTerm0) ->
           error:instantiation_error(term_expansion/2)
+       ;  ExpandedTerm0 = [] ->
+          ExpandedTerm = []
        ;  ExpandedTerm0 = [_|_] ->
           term_expansion_list(ExpandedTerm0, ExpandedTerm, [])
        ;  expand_term(ExpandedTerm0, ExpandedTerm)
@@ -260,6 +262,8 @@ compile_term(Term, Evacuable) :-
     !,
     (  var(Terms) ->
        instantiation_error(load/1)
+    ;  Terms = [] ->
+       compile_dispatch_or_clause_on_list(list(Term), Terms, Evacuable)
     ;  Terms = [_|_] ->
        compile_dispatch_or_clause_on_list(list(Term), Terms, Evacuable)
     ;  compile_dispatch_or_clause(term(Term), Terms, Evacuable)
@@ -362,6 +366,8 @@ expand_terms_and_goals(Term, Terms) :-
     expand_term(Term, Terms0),
     (  var(Terms0) ->
        instantiation_error(load/1)
+    ;  Terms0 = [] ->
+       Terms = []
     ;  Terms0 = [_|_] ->
        maplist(loader:expand_term_goals, Terms0, Terms)
     ;  expand_term_goals(Terms0, Terms)
