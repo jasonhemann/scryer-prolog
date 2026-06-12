@@ -216,9 +216,18 @@ dcg_cbody(( GRIf -> GRThen ), S0, S, ( If -> Then )) :-
 
 
 % When DCG expansion throws an exception – remove offending term and rethrow.
+dcg_expansion_visible :-
+    loader:load_context(Module),
+    (  Module == dcgs ->
+       true
+    ;  current_predicate(Module:(-->)/2)
+    ).
+
 user:term_expansion(throw_dcg_expansion_error(E), _) :-
+    dcg_expansion_visible,
     throw(E).
 user:term_expansion(Term0, Term) :-
+    dcg_expansion_visible,
     nonvar(Term0),
     catch(dcg_rule(Term0, Term), E, Term = throw_dcg_expansion_error(E)).
 
