@@ -712,6 +712,12 @@ predicate_property(Callable, Property) :-
     ;  functor(Callable, (:), 2),
        arg(1, Callable, Module),
        arg(2, Callable, Callable0),
+       var(Module),
+       var(Callable0) ->
+       instantiation_error(predicate_property/2)
+    ;  functor(Callable, (:), 2),
+       arg(1, Callable, Module),
+       arg(2, Callable, Callable0),
        atom(Module),
        nonvar(Callable0) ->
        functor(Callable0, Name, Arity),
