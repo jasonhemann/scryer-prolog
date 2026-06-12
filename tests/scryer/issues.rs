@@ -67,6 +67,15 @@ fn issue2725_dcg_without_module() {
     load_module_test("tests-pl/issue2725.pl", "");
 }
 
+// issue #2745: disjunctions that bind a later meta-argument the same way in
+// every branch should still let the later meta-call receive a module prefix.
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue2745_disjunction_meta_argument() {
+    load_module_test("tests-pl/issue2745.pl", "ok");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]

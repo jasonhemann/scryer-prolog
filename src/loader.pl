@@ -943,6 +943,37 @@ expand_call_goal_(UnexpandedGoals, Module, ExpandedGoals) :-
 
 :- non_counted_backtracking transitive_goal/3.
 
+:- non_counted_backtracking same_transitive_goal/2.
+
+same_transitive_goal(V-G, [L-H|_]) :-
+    V == L,
+    G == H.
+same_transitive_goal(G, [_|Gs]) :-
+    same_transitive_goal(G, Gs).
+
+:- non_counted_backtracking common_transitive_goals/4.
+
+common_transitive_goals([], _, TGs, TGs).
+common_transitive_goals([G|Gs], Other, TGs0, TGs) :-
+    common_transitive_goals(Gs, Other, TGs0, TGs1),
+    (  same_transitive_goal(G, Other) ->
+       TGs = [G|TGs1]
+    ;  TGs = TGs1
+    ).
+
+transitive_goal(G, TGs0, TGs) :-
+    nonvar(G),
+    G = (G0, Gs0),
+    !,
+    transitive_goal(G0, TGs0, TGs1),
+    transitive_goal(Gs0, TGs1, TGs).
+transitive_goal(G, TGs0, TGs) :-
+    nonvar(G),
+    G = (G0 ; Gs0),
+    !,
+    transitive_goal(G0, [], TGs1),
+    transitive_goal(Gs0, [], TGs2),
+    common_transitive_goals(TGs1, TGs2, TGs0, TGs).
 transitive_goal(G, TGs0, TGs1) :-
     (  G = (G1 = PotentialGoal),
        callable(PotentialGoal),
