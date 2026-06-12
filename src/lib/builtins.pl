@@ -970,13 +970,27 @@ rightmost_power(Term, FinalTerm, Xs) :-
 
 :- non_counted_backtracking findall_with_existential/5.
 
+same_variable_member(Var, [V|Vs]) :-
+    (  Var == V ->
+       true
+    ;  same_variable_member(Var, Vs)
+    ).
+
+remove_existential_variables([], _, []).
+remove_existential_variables([W|Ws0], ExistentialVars, Ws) :-
+    (  same_variable_member(W, ExistentialVars) ->
+       remove_existential_variables(Ws0, ExistentialVars, Ws)
+    ;  Ws = [W|Ws1],
+       remove_existential_variables(Ws0, ExistentialVars, Ws1)
+    ).
+
 findall_with_existential(Template, Goal, PairedSolutions, Witnesses0, Witnesses) :-
     (  nonvar(Goal),
        loader:strip_module(Goal, M, Goal1),
        (  Goal1 = _ ^ _  ) ->
        rightmost_power(Goal1, Goal2, ExistentialVars0),
        term_variables(ExistentialVars0, ExistentialVars),
-       lists:append(Witnesses0, Witnesses, ExistentialVars),
+       remove_existential_variables(Witnesses0, ExistentialVars, Witnesses),
        expand_goal(M:Goal2, M, Goal3),
        findall(Witnesses-Template, Goal3, PairedSolutions)
     ;  Witnesses = Witnesses0,
