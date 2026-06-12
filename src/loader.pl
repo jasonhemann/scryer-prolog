@@ -804,10 +804,7 @@ expand_subgoal(UnexpandedGoals, MS, M, ExpandedGoals, HeadVars, TGs) :-
 
 expand_module_name(ESG0, MS, M, ESG) :-
     (  var(ESG0) ->
-       (  M == user ->
-          ESG = ESG0
-       ;  ESG = M:ESG0
-       )
+       ESG = M:ESG0
     ;  ESG0 = _:_ ->
        ESG = ESG0
     ;  functor(ESG0, F, A0),

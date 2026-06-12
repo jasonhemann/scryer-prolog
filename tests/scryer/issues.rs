@@ -147,6 +147,14 @@ fn issue_path_canonical() {
     load_module_test("tests-pl/issue_path_canonical.pl", "path_canonicalized");
 }
 
+// issue #2625
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue2625_meta_predicate_variable_qualified() {
+    load_module_test("tests-pl/issue2625.pl", "meta_variable_qualified");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]
