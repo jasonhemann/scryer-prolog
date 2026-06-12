@@ -357,6 +357,28 @@ hello(pure_world).
 Pressing `RETURN` followed by `Ctrl-d` stops reading from
 standard&nbsp;input and consults the entered Prolog&nbsp;text.
 
+### Predicate declarations
+
+Source files can contain directives that declare predicate properties.
+For dynamic predicates, write the declaration as a directive whose
+argument is a predicate indicator:
+
+```
+:- dynamic(foo/1).
+```
+
+Several predicates can be declared at once by passing a list of
+predicate indicators:
+
+```
+:- dynamic([foo/1, bar/2]).
+```
+
+The same directive form is used for `multifile/1` and
+`discontiguous/1`. Scryer Prolog does not define `dynamic`,
+`multifile` or `discontiguous` as prefix operators by default, so
+operator notation such as `:- dynamic foo/1.` is not accepted.
+
 After a program is consulted, you can ask *queries* about the
 predicates it defines. For example, with the program shown above:
 
