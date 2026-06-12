@@ -126,6 +126,13 @@ fn issue_file_time() {
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue2250_invalid_text_input_character() {
+    load_module_test("tests-pl/issue2250.pl", "ok");
+}
+
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
 fn issue_make_directory() {
     load_module_test("tests-pl/issue_make_directory.pl", "directory_made");
 }

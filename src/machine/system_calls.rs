@@ -1188,6 +1188,25 @@ impl MachineState {
 }
 
 impl Machine {
+    fn text_input_error(&mut self, err: ParserError, stub: MachineStub) -> MachineStub {
+        if matches!(&err.kind, ParserErrorKind::IO(e) if e.kind() == ErrorKind::InvalidData) {
+            let err = self.machine_st.representation_error(RepFlag::Character);
+            self.machine_st.error_form(err, stub)
+        } else {
+            let err = self.machine_st.session_error(SessionError::from(err));
+            self.machine_st.error_form(err, stub)
+        }
+    }
+
+    fn text_input_io_error(&mut self, err: std::io::Error, stub: MachineStub) -> MachineStub {
+        if err.kind() == ErrorKind::InvalidData {
+            let err = self.machine_st.representation_error(RepFlag::Character);
+            self.machine_st.error_form(err, stub)
+        } else {
+            self.text_input_error(ParserError::from(err), stub)
+        }
+    }
+
     #[inline(always)]
     pub(crate) fn delete_all_attributes_from_var(&mut self) {
         let attr_var = self.deref_register(1);
@@ -3526,8 +3545,7 @@ impl Machine {
                         2,
                     );
                 } else {
-                    let err = self.machine_st.session_error(SessionError::from(e));
-                    return Err(self.machine_st.error_form(err, stub_gen()));
+                    return Err(self.text_input_error(e, stub_gen()));
                 }
             }
         };
@@ -3537,6 +3555,9 @@ impl Machine {
                 Some(Ok(c)) => {
                     self.machine_st.unify_char(c, addr);
                     break;
+                }
+                Some(Err(e)) => {
+                    return Err(self.text_input_io_error(e, stub_gen()));
                 }
                 _ => {
                     self.machine_st.eof_action(
@@ -3592,12 +3613,10 @@ impl Machine {
                 string.push(c as char);
             }
         } else {
-            let mut iter = self.machine_st.open_parsing_stream(stream).map_err(|e| {
-                let err = self.machine_st.session_error(SessionError::from(e));
-                let stub = functor_stub(atom!("get_n_chars"), 2);
-
-                self.machine_st.error_form(err, stub)
-            })?;
+            let mut iter = self
+                .machine_st
+                .open_parsing_stream(stream)
+                .map_err(|e| self.text_input_error(e, functor_stub(atom!("get_n_chars"), 2)))?;
 
             for _ in 0..num {
                 let result = iter.read_char();
@@ -3608,9 +3627,8 @@ impl Machine {
                     }
                     Some(Err(e)) => {
                         let stub = functor_stub(atom!("$get_n_chars"), 3);
-                        let err = self.machine_st.session_error(SessionError::from(e));
 
-                        return Err(self.machine_st.error_form(err, stub));
+                        return Err(self.text_input_io_error(e, stub));
                     }
                     _ => {
                         break;
@@ -3705,12 +3723,10 @@ impl Machine {
             }
         };
 
-        let mut iter = self.machine_st.open_parsing_stream(stream).map_err(|e| {
-            let err = self.machine_st.session_error(SessionError::from(e));
-            let stub = functor_stub(atom!("get_code"), 2);
-
-            self.machine_st.error_form(err, stub)
-        })?;
+        let mut iter = self
+            .machine_st
+            .open_parsing_stream(stream)
+            .map_err(|e| self.text_input_error(e, functor_stub(atom!("get_code"), 2)))?;
 
         loop {
             let result = iter.read_char();
@@ -3720,6 +3736,9 @@ impl Machine {
                     self.machine_st
                         .unify_fixnum(Fixnum::build_with(u32::from(c)), addr);
                     break;
+                }
+                Some(Err(e)) => {
+                    return Err(self.text_input_io_error(e, stub_gen()));
                 }
                 _ => {
                     self.machine_st.eof_action(
