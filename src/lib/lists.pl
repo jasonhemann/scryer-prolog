@@ -132,7 +132,7 @@ member_([L|Ls], _, X) :-
 
 %% select(X, Xs0, Xs1).
 %
-% Succeeds when the list Xs1 is the list Xs0 without the item X
+% Succeeds when Xs1 is Xs0 with one occurrence of X removed.
 %
 % ```
 % ?- select(c, "abcd", X).
