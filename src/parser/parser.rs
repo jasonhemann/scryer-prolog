@@ -664,6 +664,18 @@ impl<'a, R: CharRead> Parser<'a, R> {
         None
     }
 
+    fn head_tail_separator_in_list_context(&self) -> bool {
+        for desc in self.stack.iter().rev() {
+            match desc.tt {
+                TokenType::OpenList => return true,
+                TokenType::Open | TokenType::OpenCT | TokenType::OpenCurly => return false,
+                _ => {}
+            }
+        }
+
+        false
+    }
+
     fn reduce_list(&mut self) -> Result<bool, ParserError> {
         if self.stack.is_empty() {
             return Ok(false);
@@ -1003,7 +1015,11 @@ impl<'a, R: CharRead> Parser<'a, R> {
 
                 let old_stack_len = self.stack.len();
 
-                self.reduce_op(priority);
+                if self.head_tail_separator_in_list_context() {
+                    self.reduce_op(999);
+                } else {
+                    self.reduce_op(priority);
+                }
 
                 let new_stack_len = self.stack.len();
 

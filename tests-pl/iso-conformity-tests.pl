@@ -796,6 +796,15 @@ test_217_181_290_317 :-
                         ),
                         op(P, xfy, '|')).
 
+test_327 :- setup_call_cleanup((  current_op(P, xfy, '|') ->
+                                  true
+                               ;  P = 0
+                               ),
+                               (  op(1105,xfy,'|'),
+                                  test_syntax_error("X = [0;1|2].", syntax_error(incomplete_reduction))
+                               ),
+                               op(P, xfy, '|')).
+
 test_186 :- X/* /*/=7,
             X == 7.
 
