@@ -199,3 +199,13 @@ async fn sigint_interrupts_nonterminating_goals() {
 fn discussion3359() {
     load_module_test("tests-pl/discussion3359.pl", "");
 }
+
+// issue #3157
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue3157_current_predicate_module_type() {
+    load_module_test(
+        "tests-pl/issue3157_current_predicate_module_type.pl",
+        "type_error(atom,http/http_open)\n",
+    );
+}
