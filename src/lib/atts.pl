@@ -1,3 +1,29 @@
+/**
+Attributed variables support.
+
+Attributed variables are logic variables with module-local attributes attached
+to them. They are mainly a low-level building block for constraint libraries
+such as `library(dif)`, `library(when)`, `library(clpz)` and
+`library(clpb)`. Most application programs should use these higher-level
+libraries instead of manipulating attributes directly.
+
+A module declares the attributes it owns with the `attribute` directive:
+
+```
+:- use_module(library(atts)).
+:- attribute color/1.
+```
+
+This declaration creates module-local `put_atts/2` and `get_atts/2`
+predicates for the declared attribute functors. `put_atts(Var, +Attr)`
+adds or updates an attribute on `Var`, `put_atts(Var, -Attr)` removes it,
+and `get_atts(Var, +Attr)` tests and retrieves it.
+
+Constraint libraries can define `verify_attributes/3` to react when an
+attributed variable is unified, and `attribute_goal/2` to describe residual
+goals for answers shown at the top level.
+*/
+
 :- module(atts, [op(1199, fx, attribute),
                  term_attributed_variables/2]).
 
@@ -110,5 +136,8 @@ user:goal_expansion(Term, M:get_atts(Var, Attr)) :-
     nonvar(Term),
     Term = get_atts(Var, M, Attr).
 
+%% term_attributed_variables(+Term, -Vars).
+%
+% Vars is the list of attributed variables occurring in Term.
 term_attributed_variables(Term, Vars) :-
     '$term_attributed_variables'(Term, Vars).
