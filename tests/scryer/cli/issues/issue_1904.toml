@@ -1,0 +1,2 @@
+# issue 1904
+args = ["-f", "--no-add-history", "issue_1904.pl", "-g", "test", "-g", "halt"]

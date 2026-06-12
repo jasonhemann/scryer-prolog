@@ -7871,10 +7871,7 @@ impl Machine {
             self.machine_st.heap.allocate_cstr(&result)
         );
 
-        let result_addr = self.deref_register(1);
-        let var = result_addr.as_var().unwrap();
-
-        self.machine_st.bind(var, chars);
+        unify!(self.machine_st, self.deref_register(1), chars);
 
         Ok(())
     }

@@ -243,11 +243,6 @@ write_term_to_chars(Term, Options, Chars) :-
     builtins:parse_write_options(Options,
                                  [DoubleQuotes, IgnoreOps, MaxDepth, NumberVars, Quoted, VNNames],
                                  write_term_to_chars/3),
-    (  nonvar(Chars)  ->
-       throw(error(uninstantiation_error(Chars), write_term_to_chars/3))
-    ;
-       true
-    ),
     term_variables(Term, Vars),
     extend_var_list(Vars, VNNames, NewVarNames, numbervars),
     '$write_term_to_chars'(Chars, Term, IgnoreOps, NumberVars, Quoted, NewVarNames, MaxDepth, DoubleQuotes).
