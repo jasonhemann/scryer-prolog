@@ -337,6 +337,8 @@ enum SystemClauseType {
     LiftedHeapLength,
     #[strum_discriminants(strum(props(Arity = "3", Name = "$load_library_as_stream")))]
     LoadLibraryAsStream,
+    #[strum_discriminants(strum(props(Arity = "1", Name = "$current_modules")))]
+    CurrentModules,
     #[strum_discriminants(strum(props(Arity = "1", Name = "$module_exists")))]
     ModuleExists,
     #[strum_discriminants(strum(props(Arity = "3", Name = "$nextEP")))]

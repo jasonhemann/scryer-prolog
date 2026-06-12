@@ -6208,6 +6208,28 @@ impl Machine {
     }
 
     #[inline(always)]
+    pub(crate) fn current_modules(&mut self) {
+        let modules: Vec<_> = self
+            .indices
+            .modules
+            .keys()
+            .copied()
+            .map(|module| atom_as_cell!(module))
+            .collect();
+        let output = self.deref_register(1);
+        let list_cell = step_or_resource_error!(
+            self.machine_st,
+            sized_iter_to_heap_list(
+                &mut self.machine_st.heap,
+                modules.len(),
+                modules.into_iter(),
+            )
+        );
+
+        unify!(self.machine_st, output, list_cell);
+    }
+
+    #[inline(always)]
     pub(crate) fn module_exists(&mut self) {
         let module = self.deref_register(1);
         let module_name = cell_as_atom!(module);

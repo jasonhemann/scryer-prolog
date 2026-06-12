@@ -598,7 +598,8 @@ use_module(Module, Exports) :-
 
 current_module(Module) :-
     (  var(Module) ->
-       instantiation_error(current_module/1)
+       '$current_modules'(Modules),
+       lists:member(Module, Modules)
     ;  \+ atom(Module) ->
        type_error(atom, Module, current_module/1)
     ;  '$module_exists'(Module)

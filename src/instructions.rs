@@ -755,6 +755,7 @@ impl Instruction {
             | &Instruction::CallInferenceCount
             | &Instruction::CallLiftedHeapLength
             | &Instruction::CallLoadLibraryAsStream
+            | &Instruction::CallCurrentModules
             | &Instruction::CallModuleExists
             | &Instruction::CallNextEP
             | &Instruction::CallNoSuchPredicate
@@ -1015,6 +1016,7 @@ impl Instruction {
             | &Instruction::ExecuteInferenceCount
             | &Instruction::ExecuteLiftedHeapLength
             | &Instruction::ExecuteLoadLibraryAsStream
+            | &Instruction::ExecuteCurrentModules
             | &Instruction::ExecuteModuleExists
             | &Instruction::ExecuteNextEP
             | &Instruction::ExecuteNoSuchPredicate

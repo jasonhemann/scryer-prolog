@@ -1,0 +1,3 @@
+enumerates_builtins
+instantiated_builtins
+error(type_error(atom,1),current_module/1)

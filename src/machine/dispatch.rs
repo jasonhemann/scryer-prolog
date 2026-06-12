@@ -4295,6 +4295,14 @@ impl Machine {
                         try_or_throw!(self.machine_st, self.load_library_as_stream(), continue);
                         step_or_fail!(self.machine_st, self.machine_st.p = self.machine_st.cp);
                     }
+                    &Instruction::CallCurrentModules => {
+                        self.current_modules();
+                        step_or_fail!(self.machine_st, self.machine_st.p += 1);
+                    }
+                    &Instruction::ExecuteCurrentModules => {
+                        self.current_modules();
+                        step_or_fail!(self.machine_st, self.machine_st.p = self.machine_st.cp);
+                    }
                     &Instruction::CallModuleExists => {
                         self.module_exists();
                         step_or_fail!(self.machine_st, self.machine_st.p += 1);
