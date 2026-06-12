@@ -190,8 +190,13 @@ However, none of the [default features](https://doc.rust-lang.org/cargo/referenc
 
 For example, if you want a minimal working package without using any bundler like `webpack`, you can do this:
 ```
-wasm-pack build --target web -- --no-default-features
+wasm-pack build --target web --dev --profile wasm-release -- --no-default-features
 ```
+
+The `wasm-release` Cargo profile is tuned for browser builds: it disables LTO,
+uses `panic = "abort"` and increases codegen units to reduce peak memory usage.
+For a quicker development build, use `--profile wasm-dev` instead.
+
 Then a `pkg` directory will be created, containing everything you need for a webapp. You can test whether the package is successfully built by creating an html file, adapted from `wasm-bindgen`'s [official example](https://rustwasm.github.io/wasm-bindgen/examples/without-a-bundler.html) like this:
 
 ```html
