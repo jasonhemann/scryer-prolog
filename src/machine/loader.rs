@@ -536,7 +536,7 @@ impl<'a, LS: LoadState<'a>> Loader<'a, LS> {
         match decl {
             Declaration::Dynamic(name, arity) => {
                 let compilation_target = self.payload.compilation_target;
-                self.add_dynamic_predicate(compilation_target, name, arity)?;
+                self.add_dynamic_predicate(compilation_target, name, arity, true)?;
             }
             Declaration::MetaPredicate(module_name, name, meta_specs) => {
                 self.add_meta_predicate_record(module_name, name, meta_specs);
@@ -1269,7 +1269,42 @@ impl<'a, LS: LoadState<'a>> Loader<'a, LS> {
         compilation_target: CompilationTarget,
         name: Atom,
         arity: usize,
+        fail_if_static: bool,
     ) -> Result<(), SessionError> {
+        if fail_if_static {
+            let module_name = compilation_target.module_name();
+            let key = (name, arity);
+            let static_queued_clause = self.payload.predicates.compilation_target
+                == compilation_target
+                && self.payload.predicates.predicates.iter().any(|term| {
+                    ClauseInfo::name(term) == Some(name) && ClauseInfo::arity(term) == arity
+                });
+            let static_skeleton = self
+                .wam_prelude
+                .indices
+                .get_predicate_skeleton(&compilation_target, &key)
+                .map(|skeleton| {
+                    let predicate_info = skeleton.predicate_info();
+                    !predicate_info.is_dynamic && predicate_info.has_clauses
+                })
+                .unwrap_or(false);
+            let static_code_index = self
+                .wam_prelude
+                .indices
+                .get_predicate_code_index(name, arity, module_name)
+                .map(|offset| {
+                    LS::machine_st(&mut self.payload)
+                        .arena
+                        .code_index_tbl
+                        .with_entry(offset.into(), |idx| idx.tag() == IndexPtrTag::Index)
+                })
+                .unwrap_or(false);
+
+            if static_queued_clause || static_skeleton || static_code_index {
+                return Err(SessionError::CannotOverwriteStaticProcedure(key));
+            }
+        }
+
         self.add_extensible_predicate_declaration(
             compilation_target,
             name,
@@ -1572,7 +1607,7 @@ impl Machine {
     pub(crate) fn add_dynamic_predicate(&mut self) -> CallResult {
         self.add_extensible_predicate_declaration(
             |loader, compilation_target, clause_name, arity| {
-                loader.add_dynamic_predicate(compilation_target, clause_name, arity)
+                loader.add_dynamic_predicate(compilation_target, clause_name, arity, true)
             },
         )
     }
@@ -2049,7 +2084,7 @@ impl Machine {
             );
 
             // if a new predicate was just created, make it dynamic.
-            loader.add_dynamic_predicate(compilation_target, name, arity)?;
+            loader.add_dynamic_predicate(compilation_target, name, arity, false)?;
 
             loader.incremental_compile_clause(
                 (name, arity),

@@ -1,0 +1,7 @@
+# issue 1218
+args = [
+    "-f",
+    "--no-add-history",
+    "-g", "halt",
+     "main.pl"
+]
