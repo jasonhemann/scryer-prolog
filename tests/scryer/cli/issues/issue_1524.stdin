@@ -1,0 +1,6 @@
+current_predicate(phrase/2).
+catch(phrase("", ""), E, (writeq(E), nl)).
+use_module(library(dcgs)).
+current_predicate(phrase/2).
+phrase("", "").
+halt.

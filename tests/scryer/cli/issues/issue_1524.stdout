@@ -1,0 +1,6 @@
+   false.
+error(existence_error(procedure,phrase/2),phrase/2)
+   E = error(existence_error(procedure,phrase/2),phrase/2).
+   true.
+   true.
+   true.

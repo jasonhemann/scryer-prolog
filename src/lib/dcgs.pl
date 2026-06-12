@@ -258,7 +258,13 @@ error_goal(error(representation_error(dcg_body), Context),
            error(representation_error(dcg_body), Context)).
 error_goal(E, _) :- throw(E).
 
+phrase_expansion_visible(Arity) :-
+    loader:load_context(Module),
+    PI = phrase/Arity,
+    current_predicate(Module:PI).
+
 user:goal_expansion(phrase(GRBody, S, S0), GRBody2) :-
+    phrase_expansion_visible(3),
     loader:strip_module(GRBody, M, GRBody0),
     nonvar(GRBody0),
     catch(dcgs:dcg_body(GRBody0, S, S0, GRBody1),
@@ -274,7 +280,8 @@ user:goal_expansion(phrase(GRBody, S, S0), GRBody2) :-
     ;  GRBody2 = GRBody1
     ).
 
-user:goal_expansion(phrase(GRBody, S), phrase(GRBody, S, [])).
+user:goal_expansion(phrase(GRBody, S), phrase(GRBody, S, [])) :-
+    phrase_expansion_visible(3).
 
 
 % (-->)/2 behaves as if it didn't exist. We export (and define) it
