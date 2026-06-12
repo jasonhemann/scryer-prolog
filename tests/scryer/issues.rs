@@ -199,3 +199,9 @@ async fn sigint_interrupts_nonterminating_goals() {
 fn discussion3359() {
     load_module_test("tests-pl/discussion3359.pl", "");
 }
+
+#[test]
+#[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
+fn issue2984_current_predicate_calling_context() {
+    load_module_test("tests-pl/issue2984.pl", "ok");
+}

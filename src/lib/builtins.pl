@@ -1313,6 +1313,8 @@ abolish(Pred) :-
     ;  throw(error(type_error(predicate_indicator, Pred), abolish/1))
     ).
 
+:- meta_predicate(current_predicate(:)).
+
 %% current_predicate(Pred).
 %
 % Pred must satisfy: `Pred = Name/Arity`.
@@ -1320,7 +1322,11 @@ abolish(Pred) :-
 % It can be used to check for existence of a predicate or to enumerate all loaded predicates
 current_predicate(Pred) :-
     (  var(Pred) ->
-       '$get_db_refs'(_, _, _, PIs),
+       (  loader:prolog_load_context(module, Module) ->
+          true
+       ;  Module = user
+       ),
+       '$get_db_refs'(Module, _, _, PIs),
        lists:member(Pred, PIs)
     ;  loader:strip_module(Pred, Module, UnqualifiedPred),
        UnqualifiedPred = Name/Arity ->
