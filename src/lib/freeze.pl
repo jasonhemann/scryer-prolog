@@ -27,8 +27,10 @@ verify_attributes(_, _, []).
 %  Schedules Goal to be executed when Var is instantiated. This can
 %  be useful to observe the exact moment a variable becomes bound to a
 %  more concrete term, for example when creating animations of search
-%  processes. Higher-level constructs such as `phrase_from_file/2` can
-%  also be implemented with `freeze/2`, by scheduling a goal that
+%  processes: the frozen goal can render, record or emit each
+%  intermediate state exactly when the corresponding variable is
+%  instantiated. Higher-level constructs such as `phrase_from_file/2`
+%  can also be implemented with `freeze/2`, by scheduling a goal that
 %  reads additional data from a file as soon as it is needed.
 
 freeze(X, Goal) :-
@@ -39,4 +41,3 @@ attribute_goals(Var) -->
     { get_atts(Var, frozen(Goals)),
       put_atts(Var, -frozen(_)) },
     [freeze:freeze(Var, Goals)].
-
