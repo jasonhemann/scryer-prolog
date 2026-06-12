@@ -1,0 +1,4 @@
+assertz((a :- b:c)).
+assertz(c).
+a.
+halt.

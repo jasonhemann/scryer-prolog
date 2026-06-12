@@ -1,0 +1,3 @@
+   true.
+   true.
+   error(existence_error(procedure,b:c/0),c/0).

@@ -1001,6 +1001,47 @@ impl Machine {
     }
 
     #[inline(always)]
+    fn undefined_procedure_in_module(
+        &mut self,
+        module_name: Atom,
+        name: Atom,
+        arity: usize,
+    ) -> CallResult {
+        if module_name == atom!("user") {
+            return self.undefined_procedure(name, arity);
+        }
+
+        match self.machine_st.flags.unknown {
+            Unknown::Error => {
+                let stub = functor_stub(name, arity);
+                let err = self
+                    .machine_st
+                    .existence_error(ExistenceError::QualifiedProcedure {
+                        module_name,
+                        name,
+                        arity,
+                    });
+
+                Err(self.machine_st.error_form(err, stub))
+            }
+            Unknown::Fail => {
+                self.machine_st.fail = true;
+                Ok(())
+            }
+            Unknown::Warn => {
+                println!(
+                    "% Warning: predicate {}:{}/{} is undefined",
+                    module_name.as_str(),
+                    name.as_str(),
+                    arity
+                );
+                self.machine_st.fail = true;
+                Ok(())
+            }
+        }
+    }
+
+    #[inline(always)]
     fn try_call(&mut self, name: Atom, arity: usize, idx: IndexPtr) -> CallResult {
         let compiled_tl_index = idx.p() as usize;
 
@@ -1042,6 +1083,62 @@ impl Machine {
         }
 
         Ok(())
+    }
+
+    fn module_name_for_code_index(&self, key: PredicateKey, code_index: CodeIndex) -> Atom {
+        let code_index_offset = usize::from(CodeIndexOffset::from(code_index));
+
+        if self
+            .indices
+            .code_dir
+            .get(&key)
+            .map(|idx| usize::from(CodeIndexOffset::from(*idx)) == code_index_offset)
+            .unwrap_or(false)
+        {
+            return atom!("user");
+        }
+
+        self.indices
+            .modules
+            .iter()
+            .find_map(|(module_name, module)| {
+                module
+                    .code_dir
+                    .get(&key)
+                    .filter(|idx| usize::from(CodeIndexOffset::from(**idx)) == code_index_offset)
+                    .map(|_| *module_name)
+            })
+            .unwrap_or_else(|| atom!("user"))
+    }
+
+    fn try_call_named(&mut self, name: Atom, arity: usize, code_index: CodeIndex) -> CallResult {
+        let idx = self
+            .machine_st
+            .arena
+            .code_index_tbl
+            .get_entry(code_index.into());
+
+        if idx.is_undefined() {
+            let module_name = self.module_name_for_code_index((name, arity), code_index);
+            self.undefined_procedure_in_module(module_name, name, arity)
+        } else {
+            self.try_call(name, arity, idx)
+        }
+    }
+
+    fn try_execute_named(&mut self, name: Atom, arity: usize, code_index: CodeIndex) -> CallResult {
+        let idx = self
+            .machine_st
+            .arena
+            .code_index_tbl
+            .get_entry(code_index.into());
+
+        if idx.is_undefined() {
+            let module_name = self.module_name_for_code_index((name, arity), code_index);
+            self.undefined_procedure_in_module(module_name, name, arity)
+        } else {
+            self.try_execute(name, arity, idx)
+        }
     }
 
     #[inline(always)]
