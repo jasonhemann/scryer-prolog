@@ -577,6 +577,24 @@ portray_clause_(Term) -->
         { unique_variable_names(numbervars, Term, VNs) },
         portray_(Term, VNs), ".\n".
 
+clause_literal(Lit, VNs) -->
+        (   { nonvar(Lit),
+              \+ number(Lit),
+              functor(Lit, F, 0),
+              current_op(_, _, F),
+              write_term_to_chars(Lit, [quoted(true),variable_names(VNs),double_quotes(true)], Ls) } ->
+            seq(Ls)
+        ;   literal(Lit, VNs)
+        ).
+
+clause_literal_(Lit, VNs) -->
+        { phrase(clause_literal(Lit, VNs), Ls) },
+        seq(Ls),
+        (   { phrase((...,[Last]), Ls), char_type(Last, graphic_token) } ->
+            " "
+        ;   ""
+        ).
+
 literal(Lit, VNs) -->
         { write_term_to_chars(Lit, [quoted(true),variable_names(VNs),double_quotes(true)], Ls) },
         (   { nonvar(Lit),
@@ -605,7 +623,7 @@ portray_((Head :- Body), VNs) --> !,
 portray_((Head --> Body), VNs) --> !,
         literal(Head, VNs), " -->\n",
         body_(Body, 0, 3, VNs).
-portray_(Any, VNs) --> literal_(Any, VNs).
+portray_(Any, VNs) --> clause_literal_(Any, VNs).
 
 
 body_(Var, C, I, VNs) --> { var(Var) }, !,

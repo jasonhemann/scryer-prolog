@@ -67,6 +67,15 @@ fn issue2725_dcg_without_module() {
     load_module_test("tests-pl/issue2725.pl", "");
 }
 
+// issue #2715: a whole clause term may be an operator atom; portray_clause/1
+// should emit it without wrapping parentheses and keep it readable before ".".
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue2715_portray_operator_atom_clause() {
+    load_module_test("tests-pl/issue2715.pl", "ok");
+}
+
 #[serial]
 #[test]
 #[cfg_attr(miri, ignore = "it takes too long to run")]
