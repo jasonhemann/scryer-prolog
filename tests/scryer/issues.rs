@@ -199,3 +199,10 @@ async fn sigint_interrupts_nonterminating_goals() {
 fn discussion3359() {
     load_module_test("tests-pl/discussion3359.pl", "");
 }
+
+// issue #3368
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue3368_clpz_qualified_in() {
+    load_module_test("tests-pl/issue3368_clpz_qualified_in.pl", "ok\n");
+}
