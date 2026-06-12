@@ -199,3 +199,13 @@ async fn sigint_interrupts_nonterminating_goals() {
 fn discussion3359() {
     load_module_test("tests-pl/discussion3359.pl", "");
 }
+
+#[serial]
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue3064_invalid_text_character_error() {
+    load_module_test(
+        "tests-pl/issue3064.pl",
+        "representation_error(character)-representation_error(character)",
+    );
+}

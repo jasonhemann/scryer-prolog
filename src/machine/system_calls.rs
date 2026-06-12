@@ -3460,6 +3460,25 @@ impl Machine {
         Ok(())
     }
 
+    fn text_stream_parser_error(&mut self, e: ParserError) -> MachineError {
+        if matches!(
+            &e.kind,
+            ParserErrorKind::IO(e) if e.kind() == ErrorKind::InvalidData
+        ) {
+            self.machine_st.representation_error(RepFlag::Character)
+        } else {
+            self.machine_st.session_error(SessionError::from(e))
+        }
+    }
+
+    fn text_stream_read_error(&mut self, e: std::io::Error) -> MachineError {
+        if e.kind() == ErrorKind::InvalidData {
+            self.machine_st.representation_error(RepFlag::Character)
+        } else {
+            self.machine_st.session_error(SessionError::from(e))
+        }
+    }
+
     #[inline(always)]
     pub(crate) fn get_char(&mut self) -> CallResult {
         let _guard = RawReadGuard::new();
@@ -3526,7 +3545,7 @@ impl Machine {
                         2,
                     );
                 } else {
-                    let err = self.machine_st.session_error(SessionError::from(e));
+                    let err = self.text_stream_parser_error(e);
                     return Err(self.machine_st.error_form(err, stub_gen()));
                 }
             }
@@ -3538,7 +3557,11 @@ impl Machine {
                     self.machine_st.unify_char(c, addr);
                     break;
                 }
-                _ => {
+                Some(Err(e)) => {
+                    let err = self.text_stream_read_error(e);
+                    return Err(self.machine_st.error_form(err, stub_gen()));
+                }
+                None => {
                     self.machine_st.eof_action(
                         self.machine_st.registers[2],
                         stream,
@@ -3593,7 +3616,7 @@ impl Machine {
             }
         } else {
             let mut iter = self.machine_st.open_parsing_stream(stream).map_err(|e| {
-                let err = self.machine_st.session_error(SessionError::from(e));
+                let err = self.text_stream_parser_error(e);
                 let stub = functor_stub(atom!("get_n_chars"), 2);
 
                 self.machine_st.error_form(err, stub)
@@ -3608,7 +3631,7 @@ impl Machine {
                     }
                     Some(Err(e)) => {
                         let stub = functor_stub(atom!("$get_n_chars"), 3);
-                        let err = self.machine_st.session_error(SessionError::from(e));
+                        let err = self.text_stream_read_error(e);
 
                         return Err(self.machine_st.error_form(err, stub));
                     }
