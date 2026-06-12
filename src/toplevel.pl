@@ -311,8 +311,17 @@ instruction_match(Term, VarList) :-
        )
     ;  Term = end_of_file ->
        halt
-    ;  submit_query_and_print_results(Term, VarList)
+    ;  toplevel_query_term(Term, QueryTerm),
+       submit_query_and_print_results(QueryTerm, VarList)
     ).
+
+toplevel_query_term((A,B), (A1,B1)) :- !,
+    toplevel_query_term(A, A1),
+    toplevel_query_term(B, B1).
+toplevel_query_term([Item], consult(Item)) :-
+    atom(Item),
+    Item \== user, !.
+toplevel_query_term(Term, Term).
 
 %% run_query(+QueryChars, +Callback_3, +Options)
 %

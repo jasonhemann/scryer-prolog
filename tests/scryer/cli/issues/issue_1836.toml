@@ -1,0 +1,2 @@
+# issue 1836
+args = ["-f", "--no-add-history"]
