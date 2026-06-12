@@ -3593,7 +3593,13 @@ impl Machine {
             }
         } else {
             let mut iter = self.machine_st.open_parsing_stream(stream).map_err(|e| {
-                let err = self.machine_st.session_error(SessionError::from(e));
+                let invalid_data =
+                    matches!(&e.kind, ParserErrorKind::IO(err) if err.kind() == ErrorKind::InvalidData);
+                let err = if invalid_data {
+                    self.machine_st.representation_error(RepFlag::Character)
+                } else {
+                    self.machine_st.session_error(SessionError::from(e))
+                };
                 let stub = functor_stub(atom!("get_n_chars"), 2);
 
                 self.machine_st.error_form(err, stub)
@@ -3608,7 +3614,11 @@ impl Machine {
                     }
                     Some(Err(e)) => {
                         let stub = functor_stub(atom!("$get_n_chars"), 3);
-                        let err = self.machine_st.session_error(SessionError::from(e));
+                        let err = if e.kind() == ErrorKind::InvalidData {
+                            self.machine_st.representation_error(RepFlag::Character)
+                        } else {
+                            self.machine_st.session_error(SessionError::from(e))
+                        };
 
                         return Err(self.machine_st.error_form(err, stub));
                     }
