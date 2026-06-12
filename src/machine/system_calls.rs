@@ -960,6 +960,11 @@ impl MachineState {
                 tokens.push(token);
             }
             Err(err) => {
+                let err = if err.is_unexpected_eof() && !string.trim().is_empty() {
+                    lexer.parse_big_int_error()
+                } else {
+                    err
+                };
                 let err = self.syntax_error(err);
                 return Err(self.error_form(err, stub_gen()));
             }

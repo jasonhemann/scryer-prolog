@@ -1,0 +1,2 @@
+error(syntax_error(cannot_parse_big_int),number_chars/2:0)
+error(syntax_error(unexpected_end_of_file),number_chars/2)
