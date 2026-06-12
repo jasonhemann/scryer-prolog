@@ -19,6 +19,13 @@ fn issue2588_load_html() {
     load_module_test("tests-pl/issue2588.pl", "[element(html,[],[element(head,[],[element(title,[],[[H,e,l,l,o,!]])]),element(body,[],[])])]");
 }
 
+// issue #2811
+#[test]
+#[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
+fn issue2811_assert_term_to_body_conversion() {
+    load_module_test("tests-pl/issue2811.pl", "ok");
+}
+
 // issue #2914
 #[test]
 #[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]

@@ -1135,7 +1135,8 @@ asserta(Clause0) :-
 
 asserta_(Module, (Head :- Body)) :-
     !,
-    '$asserta'(Module, Head, Body).
+    loader:expand_goal(Body, Module, ExpandedBody),
+    '$asserta'(Module, Head, ExpandedBody).
 asserta_(Module, Fact) :-
     '$asserta'(Module, Fact, true).
 
@@ -1151,7 +1152,8 @@ assertz(Clause0) :-
 
 assertz_(Module, (Head :- Body)) :-
     !,
-    '$assertz'(Module, Head, Body).
+    loader:expand_goal(Body, Module, ExpandedBody),
+    '$assertz'(Module, Head, ExpandedBody).
 assertz_(Module, Fact) :-
     '$assertz'(Module, Fact, true).
 
