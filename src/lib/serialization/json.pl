@@ -5,6 +5,24 @@
    `json_chars//1` can be used with [`phrase_from_file/2`](src/lib/pio.pl)
    or [`phrase/2`](src/lib/dcgs.pl) to parse and generate [JSON](https://www.json.org/json-en.html).
 
+   JSON values are represented as Prolog terms that make the JSON type
+   explicit:
+
+   - Objects are `pairs(Pairs)`, where each pair is `string(Key)-Value`.
+   - Arrays are `list(Values)`.
+   - Strings are `string(Chars)`.
+   - Numbers are `number(Number)`.
+   - Booleans are `boolean(true)` and `boolean(false)`.
+   - JSON null is `null`.
+
+   For example:
+
+   ```
+   ?- phrase(json_chars(Term), "{\"answer\":42,\"ok\":true}").
+      Term = pairs([string("answer")-number(42),string("ok")-boolean(true)])
+   ;  false.
+   ```
+
    BSD 3-Clause License
 
    Copyright (c) 2021, Aram Panasenco
