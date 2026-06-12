@@ -465,6 +465,7 @@ pub enum MetaSpec {
 pub enum Declaration {
     Dynamic(Atom, usize),
     MetaPredicate(Atom, Atom, Vec<MetaSpec>), // module name, name, meta-specs
+    MetaPredicates(Vec<(Atom, Atom, Vec<MetaSpec>)>), // module name, name, meta-specs
     Module(ModuleDecl),
     NonCountedBacktracking(Atom, usize), // name, arity
     Op(OpDecl),

@@ -316,6 +316,23 @@ fn setup_meta_predicate<'a, LS: LoadState<'a>>(
     }
 }
 
+fn setup_meta_predicate_list<'a, LS: LoadState<'a>>(
+    mut term: Term,
+    loader: &mut Loader<'a, LS>,
+) -> Result<Vec<(Atom, Atom, Vec<MetaSpec>)>, CompilationError> {
+    let mut meta_predicates = vec![];
+
+    while let Term::Cons(_, head, tail) = term {
+        meta_predicates.push(setup_meta_predicate(vec![*head], loader)?);
+        term = *tail;
+    }
+
+    match term {
+        Term::Literal(_, Literal::Atom(atom!("[]"))) => Ok(meta_predicates),
+        _ => Err(CompilationError::InvalidMetaPredicateDecl),
+    }
+}
+
 pub(super) fn setup_declaration<'a, LS: LoadState<'a>>(
     loader: &mut Loader<'a, LS>,
     mut terms: Vec<Term>,
@@ -340,8 +357,18 @@ pub(super) fn setup_declaration<'a, LS: LoadState<'a>>(
                 Ok(Declaration::UseQualifiedModule(name, exports))
             }
             (atom!("meta_predicate"), 1) => {
-                let (module_name, name, meta_specs) = setup_meta_predicate(terms, loader)?;
-                Ok(Declaration::MetaPredicate(module_name, name, meta_specs))
+                let term = terms.pop().unwrap();
+
+                match term {
+                    Term::Cons(..) => Ok(Declaration::MetaPredicates(setup_meta_predicate_list(
+                        term, loader,
+                    )?)),
+                    term => {
+                        let (module_name, name, meta_specs) =
+                            setup_meta_predicate(vec![term], loader)?;
+                        Ok(Declaration::MetaPredicate(module_name, name, meta_specs))
+                    }
+                }
             }
             _ => Err(CompilationError::InvalidDirective(
                 DirectiveError::InvalidDirective(name, terms.len()),

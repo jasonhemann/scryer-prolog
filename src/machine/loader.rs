@@ -541,6 +541,11 @@ impl<'a, LS: LoadState<'a>> Loader<'a, LS> {
             Declaration::MetaPredicate(module_name, name, meta_specs) => {
                 self.add_meta_predicate_record(module_name, name, meta_specs);
             }
+            Declaration::MetaPredicates(meta_predicates) => {
+                for (module_name, name, meta_specs) in meta_predicates {
+                    self.add_meta_predicate_record(module_name, name, meta_specs);
+                }
+            }
             Declaration::Module(module_decl) => {
                 let module_name = module_decl.name;
 
