@@ -130,7 +130,7 @@ member_(_, X, X).
 member_([L|Ls], _, X) :-
         member_(Ls, L, X).
 
-%% select(X, Xs0, Xs1).
+%% select(?X, ?Xs0, ?Xs1).
 %
 % Succeeds when the list Xs1 is the list Xs0 without the item X
 %
