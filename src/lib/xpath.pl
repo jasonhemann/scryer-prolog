@@ -262,7 +262,7 @@ xpath_chk(DOM, Spec, Content) :-
 % xpath(TR,  /td(last), TD)
 % ```
 %
-% Match each `href` attribute in an `<a>` element
+% Match each `href` attribute in an `&lt;a>` element
 %
 % ```
 % xpath(DOM, //a(@href), HREF)
@@ -283,14 +283,14 @@ xpath_chk(DOM, Spec, Content) :-
 % ```
 %
 % Suppose we want to select  books   with  genre="thriller" from a
-% tree containing elements `<book genre=...>`
+% tree containing elements `&lt;book genre=...>`
 %
 % ```
 % thriller(DOM, Book) :-
 %     xpath(DOM, //book(@genre=thiller), Book).
 % ```
 %
-% Match the elements `<table align="center">` _and_ `<table
+% Match the elements `&lt;table align="center">` _and_ `&lt;table
 % align="CENTER">`:
 %
 % ```
@@ -561,7 +561,7 @@ xpath_condition(Spec, Dom) :-
 %     ==
 %     [1] //table[align=lower-case(center)]
 %     [2] //table(@align=lower_case(center))
-%     [3] <table align="CENTER">
+%     [3] &lt;table align="CENTER">
 %     ==
 
 process_equality(Left, Right) :-
