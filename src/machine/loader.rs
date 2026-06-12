@@ -1253,7 +1253,9 @@ impl<'a, LS: LoadState<'a>> Loader<'a, LS> {
             .map(|skeleton| skeleton.predicate_info())
             .unwrap_or_default();
 
-        self.retract_local_clauses(&key, predicate_info.is_dynamic);
+        if !predicate_info.is_discontiguous {
+            self.retract_local_clauses(&key, predicate_info.is_dynamic);
+        }
 
         self.add_extensible_predicate_declaration(
             compilation_target,
