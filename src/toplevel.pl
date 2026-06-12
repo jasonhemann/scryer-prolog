@@ -517,6 +517,31 @@ double_quotes_option(DQ) :-
 answer_write_options(Os) :-
     current_prolog_flag(answer_write_options, Os).
 
+answer_string_prefix_tail(Tail, 0, [], Tail) :- !.
+answer_string_prefix_tail(List, N, [C|Prefix], Tail) :-
+    N > 0,
+    nonvar(List),
+    List = [C|Cs],
+    atom(C),
+    atom_length(C, 1),
+    N1 is N - 1,
+    answer_string_prefix_tail(Cs, N1, Prefix, Tail).
+
+truncated_answer_string(Value, MaxDepth, Prefix) :-
+    MaxDepth > 0,
+    answer_string_prefix_tail(Value, MaxDepth, Prefix, Tail),
+    Tail \== [].
+
+write_answer_term(Value, VarList, MaxDepth, DQ, Os, Truncated) :-
+    (   DQ == true,
+        truncated_answer_string(Value, MaxDepth, Prefix) ->
+        write_term(Prefix, [quoted(true), variable_names(VarList), max_depth(0), double_quotes(DQ)|Os]),
+        write('||...'),
+        Truncated = true
+    ;   write_term(Value, [quoted(true), variable_names(VarList), max_depth(MaxDepth), double_quotes(DQ)|Os]),
+        Truncated = false
+    ).
+
 write_goal(G, VarList, MaxDepth) :-
     double_quotes_option(DQ),
     answer_write_options(Os),
@@ -529,13 +554,13 @@ write_goal(G, VarList, MaxDepth) :-
        write(' = '),
        (  needs_bracketing(Value, =) ->
           write('('),
-          write_term(Value, [quoted(true), variable_names(NewVarList), max_depth(MaxDepth), double_quotes(DQ)|Os]),
+          write_answer_term(Value, NewVarList, MaxDepth, DQ, Os, _),
           write(')')
-       ;  write_term(Value, [quoted(true), variable_names(NewVarList), max_depth(MaxDepth), double_quotes(DQ)|Os])
+       ;  write_answer_term(Value, NewVarList, MaxDepth, DQ, Os, _)
        )
     ;  G == [] ->
        write('true')
-    ;  write_term(G, [quoted(true), variable_names(VarList), max_depth(MaxDepth), double_quotes(DQ)|Os])
+    ;  write_answer_term(G, VarList, MaxDepth, DQ, Os, _)
     ).
 
 write_last_goal(G, VarList, MaxDepth) :-
@@ -550,17 +575,19 @@ write_last_goal(G, VarList, MaxDepth) :-
        write(' = '),
        (  needs_bracketing(Value, =) ->
           write('('),
-          write_term(Value, [quoted(true), variable_names(NewVarList), max_depth(MaxDepth), double_quotes(DQ)|Os]),
+          write_answer_term(Value, NewVarList, MaxDepth, DQ, Os, _),
           write(')')
-       ;  write_term(Value, [quoted(true), variable_names(NewVarList), max_depth(MaxDepth), double_quotes(DQ)|Os]),
-          (  trailing_period_is_ambiguous(Value) ->
+       ;  write_answer_term(Value, NewVarList, MaxDepth, DQ, Os, Truncated),
+          (  Truncated == true ->
+             write(' ')
+          ;  trailing_period_is_ambiguous(Value) ->
              write(' ')
           ;  true
           )
        )
     ;  G == [] ->
        write('true')
-    ;  write_term(G, [quoted(true), variable_names(VarList), max_depth(MaxDepth), double_quotes(DQ)|Os])
+    ;  write_answer_term(G, VarList, MaxDepth, DQ, Os, _)
     ).
 
 write_eq((G1, G2), VarList, MaxDepth) :-
