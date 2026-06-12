@@ -4104,152 +4104,104 @@ impl Machine {
             Ok(num_functors)
         }
 
-        if prec.is_var() {
-            let spec = self.deref_register(2);
-            let orig_op = self.deref_register(3);
+        let spec = self.deref_register(2);
+        let orig_op = self.deref_register(3);
 
-            let spec_num = if spec.get_tag() == HeapCellValueTag::Atom {
-                OpDeclSpec::try_from(cell_as_atom!(spec)).ok()
-            } else {
-                None
-            };
-
-            let num_functors = if !orig_op.is_var() {
-                let orig_op = read_heap_cell!(orig_op,
-                    (HeapCellValueTag::Atom, (name, _arity)) => {
-                        name
-                    }
-                    (HeapCellValueTag::Str, s) => {
-                        cell_as_atom!(self.machine_st.heap[s])
-                    }
-                    /*
-                    (HeapCellValueTag::Char, c) => {
-                        AtomTable::build_with(&self.machine_st.atom_tbl, &c.to_string())
-                    }
-                    */
-                    _ => {
-                        unreachable!()
-                    }
-                );
-
-                let op_descs = [
-                    self.indices.op_dir.get(&(orig_op, Fixity::In)),
-                    self.indices.op_dir.get(&(orig_op, Fixity::Pre)),
-                    self.indices.op_dir.get(&(orig_op, Fixity::Post)),
-                ];
-
-                let number_of_keys = op_descs[0].is_some() as usize
-                    + op_descs[1].is_some() as usize
-                    + op_descs[2].is_some() as usize;
-
-                let op_descs = op_descs
-                    .into_iter()
-                    .filter_map(|op_desc| op_desc.map(|op_desc| (orig_op, *op_desc)));
-
-                if number_of_keys == 0 {
-                    self.machine_st.fail = true;
-                } else {
-                    let num_functors = step_or_resource_error!(
-                        self.machine_st,
-                        write_op_functors_to_heap(&mut self.machine_st.heap, op_descs,)
-                    );
-
-                    let functor_list_cell = step_or_resource_error!(
-                        self.machine_st,
-                        sized_iter_to_heap_list(
-                            &mut self.machine_st.heap,
-                            num_functors,
-                            (0..num_functors).map(|i| str_loc_as_cell!(h + 4 * i))
-                        )
-                    );
-
-                    unify!(
-                        self.machine_st,
-                        functor_list_cell,
-                        self.machine_st.registers[4]
-                    );
-                }
-
-                return;
-            } else {
-                let op_descs = self.indices.op_dir.iter().filter_map(|(key, op_desc)| {
-                    let (other_prec, other_spec) = (op_desc.get_prec(), op_desc.get_spec());
-                    let name = key.0;
-
-                    if other_prec == 0 {
-                        // 8.14.4, note 2
-                        return None;
-                    }
-
-                    if (!orig_op.is_var() && atom_as_cell!(name) != orig_op)
-                        || (!spec.is_var() && Some(other_spec) != spec_num)
-                    {
-                        return None;
-                    }
-
-                    Some((key.0, *op_desc))
-                });
-
-                step_or_resource_error!(
-                    self.machine_st,
-                    write_op_functors_to_heap(&mut self.machine_st.heap, op_descs,)
-                )
-            };
-
-            let functor_list_cell = step_or_resource_error!(
-                self.machine_st,
-                sized_iter_to_heap_list(
-                    &mut self.machine_st.heap,
-                    num_functors,
-                    (0..num_functors).map(|i| str_loc_as_cell!(h + 4 * i)),
-                )
-            );
-
-            unify!(
-                self.machine_st,
-                functor_list_cell,
-                self.machine_st.registers[4]
-            );
-        } else {
-            let spec = cell_as_atom!(self.deref_register(2));
-            let op_atom = cell_as_atom!(self.deref_register(3));
-
-            let fixity = match spec {
-                atom!("xfy") | atom!("yfx") | atom!("xfx") => Fixity::In,
-                atom!("xf") | atom!("yf") => Fixity::Post,
-                atom!("fx") | atom!("fy") => Fixity::Pre,
-                _ => {
+        let prec_num = if prec.is_var() {
+            None
+        } else if prec.get_tag() == HeapCellValueTag::Fixnum {
+            let n = unsafe { prec.to_fixnum_or_cut_point_unchecked() }.get_num();
+            match u16::try_from(n) {
+                Ok(n) => Some(n),
+                Err(_) => {
                     self.machine_st.fail = true;
                     return;
                 }
-            };
+            }
+        } else {
+            self.machine_st.fail = true;
+            return;
+        };
 
-            match self.indices.op_dir.get(&(op_atom, fixity)).cloned() {
-                Some(op_desc) => {
-                    let num_functors = step_or_resource_error!(
-                        self.machine_st,
-                        write_op_functors_to_heap(
-                            &mut self.machine_st.heap,
-                            std::iter::once((op_atom, op_desc))
-                        )
-                    );
-
-                    let functor_list = step_or_resource_error!(
-                        self.machine_st,
-                        sized_iter_to_heap_list(
-                            &mut self.machine_st.heap,
-                            num_functors,
-                            (0..num_functors).map(|i| str_loc_as_cell!(h + 4 * i)),
-                        )
-                    );
-
-                    unify!(self.machine_st, functor_list, self.machine_st.registers[4]);
-                }
-                _ => {
+        let spec_num = if spec.is_var() {
+            None
+        } else if spec.get_tag() == HeapCellValueTag::Atom {
+            match OpDeclSpec::try_from(cell_as_atom!(spec)) {
+                Ok(spec) => Some(spec),
+                Err(_) => {
                     self.machine_st.fail = true;
+                    return;
                 }
             }
+        } else {
+            self.machine_st.fail = true;
+            return;
+        };
+
+        let orig_op = if orig_op.is_var() {
+            None
+        } else {
+            Some(read_heap_cell!(orig_op,
+                (HeapCellValueTag::Atom, (name, _arity)) => {
+                    name
+                }
+                (HeapCellValueTag::Str, s) => {
+                    cell_as_atom!(self.machine_st.heap[s])
+                }
+                _ => {
+                    unreachable!()
+                }
+            ))
+        };
+
+        let op_descs: Vec<_> = self
+            .indices
+            .op_dir
+            .iter()
+            .filter_map(|(key, op_desc)| {
+                let (other_prec, other_spec) = (op_desc.get_prec(), op_desc.get_spec());
+                let name = key.0;
+
+                if other_prec == 0 {
+                    // 8.14.4, note 2
+                    return None;
+                }
+
+                if prec_num.is_some_and(|prec| other_prec != prec)
+                    || spec_num.is_some_and(|spec| other_spec != spec)
+                    || orig_op.is_some_and(|op| name != op)
+                {
+                    return None;
+                }
+
+                Some((name, *op_desc))
+            })
+            .collect();
+
+        if op_descs.is_empty() {
+            self.machine_st.fail = true;
+            return;
         }
+
+        let num_functors = step_or_resource_error!(
+            self.machine_st,
+            write_op_functors_to_heap(&mut self.machine_st.heap, op_descs.into_iter(),)
+        );
+
+        let functor_list_cell = step_or_resource_error!(
+            self.machine_st,
+            sized_iter_to_heap_list(
+                &mut self.machine_st.heap,
+                num_functors,
+                (0..num_functors).map(|i| str_loc_as_cell!(h + 4 * i)),
+            )
+        );
+
+        unify!(
+            self.machine_st,
+            functor_list_cell,
+            self.machine_st.registers[4]
+        );
     }
 
     #[inline(always)]
