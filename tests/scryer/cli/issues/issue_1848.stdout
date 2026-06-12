@@ -1,0 +1,4 @@
+% Warning: initialization/1 failed for: user:false
+% Warning: initialization/1 raised exception for: user:sum(3,4,5): error(existence_error(procedure,sum/3),sum/3)
+% Warning: initialization/1 failed for: user:(1=2)
+   true.

@@ -108,7 +108,14 @@ run_initialization_goals(Module) :-
 :- meta_predicate(success_or_warning(0)).
 
 success_or_warning(Goal) :-
-    (   call(Goal) ->
+    (   catch(call(Goal),
+              Error,
+              ( write('% Warning: initialization/1 raised exception for: '),
+                writeq(Goal),
+                write(': '),
+                writeq(Error),
+                nl
+              )) ->
         true
     ;   %% initialization goals can fail without thwarting the load.
         write('% Warning: initialization/1 failed for: '),

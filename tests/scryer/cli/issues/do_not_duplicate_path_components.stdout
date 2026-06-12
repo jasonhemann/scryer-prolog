@@ -1,2 +1,4 @@
-   throw(e).
-   throw(e).
+% Warning: initialization/1 raised exception for: user:throw(e): e
+   true.
+% Warning: initialization/1 raised exception for: user:throw(e): e
+   true.
