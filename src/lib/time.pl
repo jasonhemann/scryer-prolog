@@ -161,11 +161,15 @@ report_time(ID) :-
         % we must subtract the number of inferences that time/1 itself takes;
         % this may have to be adapted if the implementation changes,
         % so that (for example) true/1 takes exactly 1 inference.
-        (   bb_get('$answer_count', 0) ->
-            Inferences is Inferences0 - 60,
-            Pre = "   ", Post = ""
+        (   bb_get('$answer_count', Count) ->
+            (   Count == 0 ->
+                Inferences is Inferences0 - 60,
+                Pre = "   ", Post = ""
+            ;   Inferences is Inferences0 - 9,
+                Pre = "", Post = "   "
+            )
         ;   Inferences is Inferences0 - 9,
-            Pre = "", Post = "   "
+            Pre = "", Post = ""
         ),
         phrase((Pre,"% CPU time: ", format_("~3f", [Time]), "s, ",
                 format_("~U", [Inferences])," inference",s_if_necessary(Inferences),"\n",

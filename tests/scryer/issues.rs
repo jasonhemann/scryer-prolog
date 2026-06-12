@@ -1,6 +1,7 @@
 use crate::helper::load_module_test;
 use crate::helper::load_module_test_with_input;
 use serial_test::serial;
+use std::process::Command;
 
 // issue #831
 #[serial]
@@ -159,6 +160,32 @@ fn issue_rename_file() {
 #[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
 fn issue3262_read_from_stdin_no_newline() {
     load_module_test_with_input("tests-pl/issue3262.pl", "hello.", "hello");
+}
+
+#[test]
+#[cfg(not(all(target_arch = "wasm32", target_os = "unknown")))]
+#[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
+fn issue2864_time_goal_has_no_trailing_prompt_spaces() {
+    let output = Command::new(env!("CARGO_BIN_EXE_scryer-prolog"))
+        .args([
+            "-f",
+            "--no-add-history",
+            "-g",
+            "use_module(library(time)),time(true),halt",
+        ])
+        .output()
+        .expect("failed to run scryer-prolog");
+
+    assert!(output.status.success());
+    assert_eq!(output.stderr, b"");
+
+    let stdout = String::from_utf8(output.stdout).expect("stdout should be UTF-8");
+    assert!(stdout.starts_with("% CPU time: "), "{stdout:?}");
+    assert!(
+        stdout.ends_with(" inference\n") || stdout.ends_with(" inferences\n"),
+        "{stdout:?}"
+    );
+    assert!(!stdout.ends_with("\n   "), "{stdout:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
