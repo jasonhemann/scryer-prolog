@@ -767,7 +767,7 @@ impl<'a, R: CharRead> Parser<'a, R> {
         if self.stack.len() > 1 {
             if let Some(td) = self.stack.pop() {
                 if let Some(ref mut oc) = self.stack.last_mut() {
-                    if td.tt != TokenType::Term {
+                    if td.tt != TokenType::Term || is_op!(td.spec) {
                         return Ok(false);
                     }
 
