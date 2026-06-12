@@ -1085,14 +1085,21 @@ setof(Template, Goal, Solution) :-
     ).
 
 '$module_clause'(H, B, Module) :-
-    (  var(H) ->
+    (  var(Module) ->
+       throw(error(instantiation_error, clause/2))
+    ;  \+ atom(Module) ->
+       throw(error(type_error(atom, Module), clause/2))
+    ;  var(H) ->
        throw(error(instantiation_error, clause/2))
     ;  callable(H), functor(H, Name, Arity) ->
        (  '$no_such_predicate'(Module, H) ->
           '$fail'
        ;  '$head_is_dynamic'(Module, H) ->
           '$clause_body_is_valid'(B),
-          Module:'$clause'(H, B)
+          (  Module == user ->
+             '$clause'(H, B)
+          ;  Module:'$clause'(H, B)
+          )
        ;  throw(error(permission_error(access, private_procedure, Name/Arity),
                       clause/2))
        )
