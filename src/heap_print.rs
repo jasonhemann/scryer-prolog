@@ -476,6 +476,7 @@ pub struct HCPrinter<'a, Outputter> {
     toplevel_spec: Option<DirectedOp>,
     last_item_idx: usize,
     parent_of_first_op: Option<(DirectedOp, usize)>,
+    list_tail_pending: bool,
     pub var_names: IndexMap<HeapCellValue, VarPtr>,
     pub numbervars_offset: Integer,
     pub numbervars: bool,
@@ -574,6 +575,7 @@ impl<'a, Outputter: HCValueOutputter> HCPrinter<'a, Outputter> {
             toplevel_spec: None,
             last_item_idx: 0,
             parent_of_first_op: None,
+            list_tail_pending: false,
             numbervars: false,
             numbervars_offset: Integer::from(0),
             quoted: false,
@@ -1276,7 +1278,7 @@ impl<'a, Outputter: HCValueOutputter> HCPrinter<'a, Outputter> {
             return;
         }
 
-        let at_cdr = self.outputter.ends_with("|");
+        let at_cdr = self.list_tail_pending && self.outputter.ends_with("|");
 
         if self.double_quotes
             && !self.ignore_ops
@@ -1796,7 +1798,8 @@ impl<'a, Outputter: HCValueOutputter> HCPrinter<'a, Outputter> {
     fn at_cdr(&mut self, tr: &str) -> bool {
         let len = self.outputter.len();
 
-        if self.outputter.ends_with("|") {
+        if self.list_tail_pending && self.outputter.ends_with("|") {
+            self.list_tail_pending = false;
             self.outputter.truncate(len - "|".len());
             append_str!(self, tr);
             true
@@ -1812,9 +1815,13 @@ impl<'a, Outputter: HCValueOutputter> HCPrinter<'a, Outputter> {
         while let Some(loc_data) = self.state_stack.pop() {
             match loc_data {
                 TokenOrRedirect::Atom(atom) => self.print_impromptu_atom(atom),
-                TokenOrRedirect::BarAsOp => append_str!(self, "|"),
+                TokenOrRedirect::BarAsOp => {
+                    self.list_tail_pending = false;
+                    append_str!(self, "|");
+                }
                 TokenOrRedirect::Char(c) => print_char!(self, self.quoted, c),
                 TokenOrRedirect::Op(atom, op) => {
+                    self.list_tail_pending = false;
                     self.print_op(&atom.as_str());
 
                     if op.get_spec().is_prefix() {
@@ -1854,7 +1861,10 @@ impl<'a, Outputter: HCValueOutputter> HCPrinter<'a, Outputter> {
                         push_char!(self, ']');
                     }
                 }
-                TokenOrRedirect::HeadTailSeparator => append_str!(self, "|"),
+                TokenOrRedirect::HeadTailSeparator => {
+                    append_str!(self, "|");
+                    self.list_tail_pending = true;
+                }
                 TokenOrRedirect::NumberFocus(max_depth, n, op) => {
                     self.print_number(max_depth, n, &op);
                 }
@@ -2210,6 +2220,17 @@ mod tests {
             &wam.parse_and_print_term("[a|[b|c]*d].").unwrap(),
             "[a|[b|c]*d]"
         );
+
+        all_cells_unmarked(&wam.machine_st.heap);
+
+        wam.op_dir
+            .insert((atom!("|"), Fixity::In), OpDesc::build_with(1105, XFY));
+
+        assert_eq!(&wam.parse_and_print_term("[]|[1,2].").unwrap(), "[]|[1,2]");
+
+        all_cells_unmarked(&wam.machine_st.heap);
+
+        assert_eq!(&wam.parse_and_print_term("!|\"!\".").unwrap(), "!|[!]");
 
         all_cells_unmarked(&wam.machine_st.heap);
 
