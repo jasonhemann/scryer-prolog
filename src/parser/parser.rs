@@ -813,6 +813,10 @@ impl<'a, R: CharRead> Parser<'a, R> {
 
         match td.tt {
             TokenType::Open | TokenType::OpenCT => {
+                if td.tt == TokenType::OpenCT && idx > 0 && is_prefix!(self.stack[idx - 1].spec) {
+                    return false;
+                }
+
                 if self.stack[idx].tt == TokenType::Comma {
                     return false;
                 }

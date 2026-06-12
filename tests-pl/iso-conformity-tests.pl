@@ -1020,6 +1020,12 @@ test_325 :- test_syntax_error("writeq({[y}]).", syntax_error(incomplete_reductio
 
 test_326 :- test_syntax_error("(>)(1,2).", syntax_error(incomplete_reduction)).
 
+test_327 :- setup_call_cleanup(op(200, fy, a),
+                               test_syntax_error("X = a(!;!).", syntax_error(incomplete_reduction)),
+                               op(0, fy, a)).
+
+test_328 :- test_syntax_error("X = \\(!;!).", syntax_error(incomplete_reduction)).
+
 run_tests([Test|Tests]) -->
     (  { call(Test) } ->
        []
