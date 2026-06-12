@@ -1880,18 +1880,16 @@ impl MachineState {
         addr: HeapCellValue,
         indices: &IndexStore,
         caller: Atom,
-        arity: usize,
+        caller_arity: usize,
     ) -> Result<Stream, MachineStub> {
         let addr = self.store(MachineState::deref(self, addr));
 
         read_heap_cell!(addr,
-            (HeapCellValueTag::Atom, (name, arity)) => {
-                debug_assert_eq!(arity, 0);
-
+            (HeapCellValueTag::Atom, (name, _arity)) => {
                 return match indices.get_stream(name) {
                     Some(stream) => Ok(stream),
                     _ => {
-                        let stub = functor_stub(caller, arity);
+                        let stub = functor_stub(caller, caller_arity);
                         let addr = atom_as_cell!(name);
 
                         let existence_error = self.existence_error(ExistenceError::Stream(addr));
@@ -1904,31 +1902,31 @@ impl MachineState {
                 let (name, arity) = cell_as_atom_cell!(self.heap[s])
                     .get_name_and_arity();
 
-                debug_assert_eq!(arity, 0);
+                if arity == 0 {
+                    return match indices.get_stream(name) {
+                        Some(stream) => Ok(stream),
+                        _ => {
+                            let stub = functor_stub(caller, caller_arity);
+                            let addr = atom_as_cell!(name);
 
-                return match indices.get_stream(name) {
-                    Some(stream) => Ok(stream),
-                    _ => {
-                        let stub = functor_stub(caller, arity);
-                        let addr = atom_as_cell!(name);
+                            let existence_error = self.existence_error(ExistenceError::Stream(addr));
 
-                        let existence_error = self.existence_error(ExistenceError::Stream(addr));
-
-                        Err(self.error_form(existence_error, stub))
-                    }
-                };
+                            Err(self.error_form(existence_error, stub))
+                        }
+                    };
+                }
             }
             (HeapCellValueTag::Cons, ptr) => {
                 match_untyped_arena_ptr!(ptr,
                    (ArenaHeaderTag::Stream, stream) => {
                        return if stream.is_null_stream() {
-                           Err(self.open_permission_error(stream_as_cell!(stream), caller, arity))
+                           Err(self.open_permission_error(stream_as_cell!(stream), caller, caller_arity))
                        } else {
                            Ok(stream)
                        };
                    }
                    (ArenaHeaderTag::Dropped, _value) => {
-                       let stub = functor_stub(caller, arity);
+                       let stub = functor_stub(caller, caller_arity);
                        let err = self.existence_error(ExistenceError::Stream(addr));
 
                        return Err(self.error_form(err, stub));
@@ -1941,7 +1939,7 @@ impl MachineState {
             }
         );
 
-        let stub = functor_stub(caller, arity);
+        let stub = functor_stub(caller, caller_arity);
 
         if addr.is_var() {
             let instantiation_error = self.instantiation_error();

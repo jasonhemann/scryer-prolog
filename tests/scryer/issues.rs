@@ -199,3 +199,13 @@ async fn sigint_interrupts_nonterminating_goals() {
 fn discussion3359() {
     load_module_test("tests-pl/discussion3359.pl", "");
 }
+
+// issue #3371
+#[test]
+#[cfg_attr(miri, ignore = "it takes too long to run")]
+fn issue3371_stream_or_alias_domain() {
+    load_module_test(
+        "tests-pl/issue3371_stream_or_alias_domain.pl",
+        "domain_error(stream_or_alias,1+1)\n",
+    );
+}
