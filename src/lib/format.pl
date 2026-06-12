@@ -699,6 +699,25 @@ a :-
 
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - */
 
+%% listing(+PI).
+%
+% Lists the clauses of the predicate indicated by `PI` to the current output
+% stream, using `portray_clause/1`.
+%
+% `PI` must be a predicate indicator of the form `Name/Arity`, or a DCG
+% nonterminal indicator of the form `Name//Arity`. For DCG indicators,
+% `Arity` is translated to the underlying predicate arity by adding the two
+% hidden list arguments.
+%
+% `listing/1` is based on `clause/2`, so it can only list predicates whose
+% clauses are accessible through `clause/2`, such as dynamic predicates.
+%
+% Example:
+%
+% ```
+% ?- assertz(parent(ada, bob)), listing(parent/2).
+% parent(ada,bob).
+% ```
 listing(PI) :-
         nonvar(PI),
         (   PI = Name/Arity0 ->
