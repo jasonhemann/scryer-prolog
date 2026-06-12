@@ -481,6 +481,8 @@ compile_declaration(use_module(Module, Exports), Evacuable) :-
        remove_module(Module, Evacuable)
     ;  use_module(Module, Exports, Evacuable)
     ).
+compile_declaration(ensure_loaded(Module), Evacuable) :-
+    use_module(Module, [], Evacuable).
 compile_declaration(module(Module, Exports), Evacuable) :-
     (  atom(Module) ->
        '$declare_module'(Module, Exports, Evacuable)
