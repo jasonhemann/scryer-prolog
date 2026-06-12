@@ -1133,8 +1133,9 @@ asserta(Clause0) :-
     loader:strip_module(Clause0, Module, Clause),
     asserta_(Module, Clause).
 
-asserta_(Module, (Head :- Body)) :-
+asserta_(Module, (Head :- Body0)) :-
     !,
+    loader:expand_goal(Body0, Module, Body),
     '$asserta'(Module, Head, Body).
 asserta_(Module, Fact) :-
     '$asserta'(Module, Fact, true).
@@ -1149,8 +1150,9 @@ assertz(Clause0) :-
     loader:strip_module(Clause0, Module, Clause),
     assertz_(Module, Clause).
 
-assertz_(Module, (Head :- Body)) :-
+assertz_(Module, (Head :- Body0)) :-
     !,
+    loader:expand_goal(Body0, Module, Body),
     '$assertz'(Module, Head, Body).
 assertz_(Module, Fact) :-
     '$assertz'(Module, Fact, true).

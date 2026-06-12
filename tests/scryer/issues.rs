@@ -41,6 +41,13 @@ fn issue2949_load_html() {
     load_module_test("tests-pl/issue2949.pl", "[doctype([h,t,m,l]),element(html,[],[element(head,[],[element(title,[],[[H,e,l,l,o,!]])]),element(body,[],[])])][doctype([h,t,m,l]),element(html,[],[element(head,[],[element(title,[],[[H,e,l,l,o,!]]),comment([ ,c,o,m,m,e,n,t, ])]),element(body,[],[])])][comment([]),element(html,[],[element(head,[],[]),element(body,[],[])])]");
 }
 
+// issue #2935
+#[test]
+#[cfg_attr(miri, ignore = "unsupported operation when isolation is enabled")]
+fn issue2935_assert_phrase_expansion() {
+    load_module_test("tests-pl/issue2935.pl", "ok");
+}
+
 // issue #2361
 #[serial]
 #[test]
