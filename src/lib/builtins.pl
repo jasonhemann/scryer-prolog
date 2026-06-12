@@ -1323,19 +1323,24 @@ current_predicate(Pred) :-
        '$get_db_refs'(_, _, _, PIs),
        lists:member(Pred, PIs)
     ;  loader:strip_module(Pred, Module, UnqualifiedPred),
-       UnqualifiedPred = Name/Arity ->
-       (  (  nonvar(Name), \+ atom(Name)
-          ;  nonvar(Arity), \+ integer(Arity)
-          ;  integer(Arity), Arity < 0
-          ) ->
-          throw(error(type_error(predicate_indicator, Pred), current_predicate/1))
-       ;  nonvar(Name),
-          nonvar(Arity) ->
-          '$lookup_db_ref'(Module, Name, Arity)
-       ;  '$get_db_refs'(Module, Name, Arity, PIs),
-          lists:member(UnqualifiedPred, PIs)
+       (  var(Module) ->
+          throw(error(instantiation_error, current_predicate/1))
+       ;  \+ atom(Module) ->
+          throw(error(type_error(atom, Module), current_predicate/1))
+       ;  UnqualifiedPred = Name/Arity ->
+          (  (  nonvar(Name), \+ atom(Name)
+             ;  nonvar(Arity), \+ integer(Arity)
+             ;  integer(Arity), Arity < 0
+             ) ->
+             throw(error(type_error(predicate_indicator, Pred), current_predicate/1))
+          ;  nonvar(Name),
+             nonvar(Arity) ->
+             '$lookup_db_ref'(Module, Name, Arity)
+          ;  '$get_db_refs'(Module, Name, Arity, PIs),
+             lists:member(UnqualifiedPred, PIs)
+          )
+       ;  throw(error(type_error(predicate_indicator, Pred), current_predicate/1))
        )
-    ;  throw(error(type_error(predicate_indicator, Pred), current_predicate/1))
     ).
 
 can_be_op_priority(Priority) :- var(Priority).
