@@ -41,7 +41,14 @@
 phrase_from_stream(GRBody, Stream) :-
     stream_property(Stream, reposition(Reposition)),
     stream_to_lazy_list(Reposition, Stream, Ls),
-    phrase(GRBody, Ls).
+    (   empty_dcg_body(GRBody) ->
+        Ls = []
+    ;   phrase(GRBody, Ls)
+    ).
+
+empty_dcg_body([]).
+empty_dcg_body(_:GRBody) :-
+    empty_dcg_body(GRBody).
 
 %% phrase_from_file(+GRBody, +File)
 %
