@@ -146,6 +146,7 @@ dcg_non_terminal(NonTerminal, S0, S, Goal) :-
     ).
 
 dcg_terminals(Terminals, S0, S, S0 = List) :-
+    must_be(list, Terminals),
     append(Terminals, S, List).
 
 dcg_body(Var, S0, S, Body) :-
